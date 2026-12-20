@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 
 let current = null; // one floating layer at a time
 
-export function closeLayer() { if (current) { const c = current; current = null; c.close(false); } }
+export function closeLayer() { if (current) { const c = current; c.close(false); if (current === c) current = null; } }
 
 /** Viewport rect → fixed position inside a zoomed body. `at` ({ x, y } in the viewport) places it at a pointer instead. */
 function place(layer, anchor, align, at) {
@@ -54,11 +54,55 @@ function mountLayer(anchor, layer, { align = 'start', at = null, onClose } = {})
   return { layer, close: () => { if (current?.layer === layer) { current = null; close(true); } } };
 }
 
+const hostIcons = { Pencil: 'edit', FolderOpen: 'folder', Trash2: 'trash', Plus: 'plus', MessageSquareQuote: 'cite' };
+
+/** The host runs the selected action synchronously after onClose, before the next microtask. */
+function hostMenu(ui, anchor, items, { align, at, label, valid }) {
+  closeLayer();
+  let dismiss, cancelled = false;
+  const finish = () => {
+    if (current !== handle) return;
+    current = null;
+    anchor.setAttribute('aria-expanded', 'false');
+  };
+  const handle = { close() {
+    cancelled = true;
+    finish();
+    dismiss?.();
+  } };
+  const rows = items.filter(Boolean).map(it => {
+    if (it === '-') return { separator: true };
+    if (it.heading) return { section: it.heading };
+    return {
+      label: it.hint ? `${it.label} (${it.hint})` : it.label,
+      icon: hostIcons[it.icon], shortcut: it.kbd, checked: it.checked, disabled: it.disabled, danger: it.danger,
+      run() {
+        if (cancelled || it.disabled || !valid()) return;
+        cancelled = true;
+        it.run();
+      },
+    };
+  });
+  if (label) rows.unshift({ section: label });
+  current = handle;
+  anchor.setAttribute('aria-expanded', 'true');
+  const onClose = () => { finish(); queueMicrotask(() => { cancelled = true; }); };
+  try {
+    dismiss = at ? ui.contextMenu(at.x, at.y, rows, { onClose })
+      : ui.contextMenu({ anchor, align }, rows, { onClose });
+  } catch (error) {
+    handle.close();
+    throw error;
+  }
+  return handle;
+}
+
 /**
  * items: [{ label, hint?, icon?, kbd?, checked?, disabled?, danger?, run }] | '-' | { heading }.
  * Arrow keys, Home / End, Enter and Escape; focus returns to the anchor when the menu closes.
  */
-export function openMenu(anchor, items, { label = '', align = 'start', at = null } = {}) {
+export function openMenu(anchor, items, { label = '', align = 'start', at = null, ui, valid = () => anchor.isConnected } = {}) {
+  if (ui?.icon && ui.contextMenu) return hostMenu(ui, anchor, items, { label, at, align, valid });
   const menu = h('div', { class: 'fvs-menu', role: 'menu', 'aria-label': label });
   const buttons = [];
   for (const it of items) {
@@ -68,7 +112,7 @@ export function openMenu(anchor, items, { label = '', align = 'start', at = null
     const checkable = it.checked !== undefined;
     const b = h('button', { type: 'button', role: checkable ? 'menuitemradio' : 'menuitem', 'aria-checked': checkable ? String(!!it.checked) : null,
       class: it.danger ? 'danger' : null, disabled: !!it.disabled, tabindex: '-1',
-      onclick: () => { handle.close(); it.run(); } },
+      onclick: () => { handle.close(); if (valid()) it.run(); } },
     h('span', { class: 'fvs-menu-icon' }, it.icon ? icon(it.icon) : null),
     h('span', { class: 'fvs-menu-text' }, h('span', { text: it.label }), it.hint ? h('small', { text: it.hint }) : null),
     h('span', { class: 'fvs-menu-end' }, it.checked ? icon('Check') : it.kbd ? h('kbd', { text: it.kbd }) : null));

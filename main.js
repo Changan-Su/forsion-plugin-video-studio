@@ -2599,7 +2599,7 @@
     } };
   }
 
-  // node_modules/lucide/dist/esm/defaultAttributes.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/defaultAttributes.mjs
   var defaultAttributes = {
     xmlns: "http://www.w3.org/2000/svg",
     width: 24,
@@ -2612,7 +2612,7 @@
     "stroke-linejoin": "round"
   };
 
-  // node_modules/lucide/dist/esm/createElement.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/createElement.mjs
   var createSVGElement = ([tag, attrs, children]) => {
     const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
     Object.keys(attrs).forEach((name) => {
@@ -2635,7 +2635,7 @@
     return createSVGElement([tag, attrs, iconNode]);
   };
 
-  // node_modules/lucide/dist/esm/icons/app-window.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/app-window.mjs
   var AppWindow = [
     ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2" }],
     ["path", { d: "M10 4v4" }],
@@ -2643,49 +2643,49 @@
     ["path", { d: "M6 4v4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/arrow-down.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/arrow-down.mjs
   var ArrowDown = [
     ["path", { d: "M12 5v14" }],
     ["path", { d: "m19 12-7 7-7-7" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/arrow-left.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/arrow-left.mjs
   var ArrowLeft = [
     ["path", { d: "m12 19-7-7 7-7" }],
     ["path", { d: "M19 12H5" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/arrow-right.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/arrow-right.mjs
   var ArrowRight = [
     ["path", { d: "M5 12h14" }],
     ["path", { d: "m12 5 7 7-7 7" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/arrow-up.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/arrow-up.mjs
   var ArrowUp = [
     ["path", { d: "m5 12 7-7 7 7" }],
     ["path", { d: "M12 19V5" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/captions.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/captions.mjs
   var Captions = [
     ["rect", { width: "18", height: "14", x: "3", y: "5", rx: "2", ry: "2" }],
     ["path", { d: "M7 15h4M15 15h2M7 11h2M13 11h4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/check.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/check.mjs
   var Check = [["path", { d: "M20 6 9 17l-5-5" }]];
 
-  // node_modules/lucide/dist/esm/icons/chevron-down.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/chevron-down.mjs
   var ChevronDown = [["path", { d: "m6 9 6 6 6-6" }]];
 
-  // node_modules/lucide/dist/esm/icons/chevron-right.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/chevron-right.mjs
   var ChevronRight = [["path", { d: "m9 18 6-6-6-6" }]];
 
-  // node_modules/lucide/dist/esm/icons/chevron-left.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/chevron-left.mjs
   var ChevronLeft = [["path", { d: "m15 18-6-6 6-6" }]];
 
-  // node_modules/lucide/dist/esm/icons/clapperboard.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/clapperboard.mjs
   var Clapperboard = [
     ["path", { d: "m12.296 3.464 3.02 3.956" }],
     ["path", { d: "M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" }],
@@ -2693,27 +2693,27 @@
     ["path", { d: "m6.18 5.276 3.1 3.899" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/copy.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/copy.mjs
   var Copy = [
     ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" }],
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/download.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/download.mjs
   var Download = [
     ["path", { d: "M12 15V3" }],
     ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }],
     ["path", { d: "m7 10 5 5 5-5" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/ellipsis.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/ellipsis.mjs
   var Ellipsis = [
     ["circle", { cx: "12", cy: "12", r: "1" }],
     ["circle", { cx: "19", cy: "12", r: "1" }],
     ["circle", { cx: "5", cy: "12", r: "1" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/eye.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/eye.mjs
   var Eye = [
     [
       "path",
@@ -2724,7 +2724,7 @@
     ["circle", { cx: "12", cy: "12", r: "3" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/file-play.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/file-play.mjs
   var FilePlay = [
     [
       "path",
@@ -2741,7 +2741,7 @@
     ]
   ];
 
-  // node_modules/lucide/dist/esm/icons/film.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/film.mjs
   var Film = [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
     ["path", { d: "M7 3v18" }],
@@ -2753,7 +2753,7 @@
     ["path", { d: "M17 16.5h4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/folder-open.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/folder-open.mjs
   var FolderOpen = [
     [
       "path",
@@ -2763,21 +2763,21 @@
     ]
   ];
 
-  // node_modules/lucide/dist/esm/icons/globe.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/globe.mjs
   var Globe = [
     ["circle", { cx: "12", cy: "12", r: "10" }],
     ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" }],
     ["path", { d: "M2 12h20" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/image.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/image.mjs
   var Image = [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2" }],
     ["circle", { cx: "9", cy: "9", r: "2" }],
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/keyboard.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/keyboard.mjs
   var Keyboard = [
     ["path", { d: "M10 8h.01" }],
     ["path", { d: "M12 12h.01" }],
@@ -2790,7 +2790,7 @@
     ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/layers.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/layers.mjs
   var Layers = [
     [
       "path",
@@ -2802,7 +2802,7 @@
     ["path", { d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/layout-grid.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/layout-grid.mjs
   var LayoutGrid = [
     ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1" }],
     ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1" }],
@@ -2810,14 +2810,14 @@
     ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/list-filter.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/list-filter.mjs
   var ListFilter = [
     ["path", { d: "M2 5h20" }],
     ["path", { d: "M6 12h12" }],
     ["path", { d: "M9 19h6" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/maximize-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/maximize-2.mjs
   var Maximize2 = [
     ["path", { d: "M15 3h6v6" }],
     ["path", { d: "m21 3-7 7" }],
@@ -2825,7 +2825,7 @@
     ["path", { d: "M9 21H3v-6" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/message-square-quote.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/message-square-quote.mjs
   var MessageSquareQuote = [
     ["path", { d: "M14 14a2 2 0 0 0 2-2V8h-2" }],
     [
@@ -2837,7 +2837,7 @@
     ["path", { d: "M8 14a2 2 0 0 0 2-2V8H8" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/minimize-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/minimize-2.mjs
   var Minimize2 = [
     ["path", { d: "m14 10 7-7" }],
     ["path", { d: "M20 10h-6V4" }],
@@ -2845,10 +2845,10 @@
     ["path", { d: "M4 14h6v6" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/minus.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/minus.mjs
   var Minus = [["path", { d: "M5 12h14" }]];
 
-  // node_modules/lucide/dist/esm/icons/mouse-pointer-click.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/mouse-pointer-click.mjs
   var MousePointerClick = [
     ["path", { d: "M14 4.1 12 6" }],
     ["path", { d: "m5.1 8-2.9-.8" }],
@@ -2862,37 +2862,37 @@
     ]
   ];
 
-  // node_modules/lucide/dist/esm/icons/music-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/music-2.mjs
   var Music2 = [
     ["circle", { cx: "8", cy: "18", r: "4" }],
     ["path", { d: "M12 18V2l7 4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/panel-bottom.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/panel-bottom.mjs
   var PanelBottom = [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
     ["path", { d: "M3 15h18" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/panel-left.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/panel-left.mjs
   var PanelLeft = [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
     ["path", { d: "M9 3v18" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/panel-right.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/panel-right.mjs
   var PanelRight = [
     ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
     ["path", { d: "M15 3v18" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/pause.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/pause.mjs
   var Pause = [
     ["rect", { x: "14", y: "3", width: "5", height: "18", rx: "1" }],
     ["rect", { x: "5", y: "3", width: "5", height: "18", rx: "1" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/pencil.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/pencil.mjs
   var Pencil = [
     [
       "path",
@@ -2903,13 +2903,13 @@
     ["path", { d: "m15 5 4 4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/picture-in-picture-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/picture-in-picture-2.mjs
   var PictureInPicture2 = [
     ["path", { d: "M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" }],
     ["rect", { width: "10", height: "7", x: "12", y: "13", rx: "2" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/play.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/play.mjs
   var Play = [
     [
       "path",
@@ -2917,19 +2917,19 @@
     ]
   ];
 
-  // node_modules/lucide/dist/esm/icons/plus.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/plus.mjs
   var Plus = [
     ["path", { d: "M5 12h14" }],
     ["path", { d: "M12 5v14" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/redo-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/redo-2.mjs
   var Redo2 = [
     ["path", { d: "m15 14 5-5-5-5" }],
     ["path", { d: "M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/refresh-cw.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/refresh-cw.mjs
   var RefreshCw = [
     ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }],
     ["path", { d: "M21 3v5h-5" }],
@@ -2937,7 +2937,7 @@
     ["path", { d: "M8 16H3v5" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/scissors.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/scissors.mjs
   var Scissors = [
     ["circle", { cx: "6", cy: "6", r: "3" }],
     ["path", { d: "M8.12 8.12 12 12" }],
@@ -2946,13 +2946,13 @@
     ["path", { d: "M14.8 14.8 20 20" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/search.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/search.mjs
   var Search = [
     ["path", { d: "m21 21-4.34-4.34" }],
     ["circle", { cx: "11", cy: "11", r: "8" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/shield-alert.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/shield-alert.mjs
   var ShieldAlert = [
     [
       "path",
@@ -2964,7 +2964,7 @@
     ["path", { d: "M12 16h.01" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/skip-back.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/skip-back.mjs
   var SkipBack = [
     [
       "path",
@@ -2975,7 +2975,7 @@
     ["path", { d: "M3 20V4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/skip-forward.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/skip-forward.mjs
   var SkipForward = [
     ["path", { d: "M21 4v16" }],
     [
@@ -2984,7 +2984,7 @@
     ]
   ];
 
-  // node_modules/lucide/dist/esm/icons/sliders-horizontal.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/sliders-horizontal.mjs
   var SlidersHorizontal = [
     ["path", { d: "M10 5H3" }],
     ["path", { d: "M12 19H3" }],
@@ -2997,7 +2997,7 @@
     ["path", { d: "M8 12H3" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/sparkles.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/sparkles.mjs
   var Sparkles = [
     [
       "path",
@@ -3010,13 +3010,13 @@
     ["circle", { cx: "4", cy: "20", r: "2" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/terminal.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/terminal.mjs
   var Terminal = [
     ["path", { d: "M12 19h8" }],
     ["path", { d: "m4 17 6-6-6-6" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/trash.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/trash.mjs
   var Trash = [
     ["path", { d: "M10 11v6" }],
     ["path", { d: "M14 11v6" }],
@@ -3025,20 +3025,20 @@
     ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/undo-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/undo-2.mjs
   var Undo2 = [
     ["path", { d: "M9 14 4 9l5-5" }],
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/upload.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/upload.mjs
   var Upload = [
     ["path", { d: "M12 3v12" }],
     ["path", { d: "m17 8-5-5-5 5" }],
     ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/volume-2.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/volume-2.mjs
   var Volume2 = [
     [
       "path",
@@ -3050,7 +3050,7 @@
     ["path", { d: "M19.364 18.364a9 9 0 0 0 0-12.728" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/volume-x.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/volume-x.mjs
   var VolumeX = [
     [
       "path",
@@ -3062,13 +3062,13 @@
     ["path", { d: "m16.5 9.5 5 5" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/x.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/x.mjs
   var X = [
     ["path", { d: "M18 6 6 18" }],
     ["path", { d: "m6 6 12 12" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/zoom-in.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/zoom-in.mjs
   var ZoomIn = [
     ["circle", { cx: "11", cy: "11", r: "8" }],
     ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65" }],
@@ -3076,7 +3076,7 @@
     ["line", { x1: "8", x2: "14", y1: "11", y2: "11" }]
   ];
 
-  // node_modules/lucide/dist/esm/icons/zoom-out.mjs
+  // ../../Forsion-Instrumentality-Project/forsion-video-studio/node_modules/lucide/dist/esm/icons/zoom-out.mjs
   var ZoomOut = [
     ["circle", { cx: "11", cy: "11", r: "8" }],
     ["line", { x1: "21", x2: "16.65", y1: "21", y2: "16.65" }],
@@ -3346,8 +3346,8 @@
   function closeLayer() {
     if (current) {
       const c = current;
-      current = null;
       c.close(false);
+      if (current === c) current = null;
     }
   }
   function place(layer, anchor, align, at) {
@@ -3412,7 +3412,56 @@
       }
     } };
   }
-  function openMenu(anchor, items, { label = "", align = "start", at = null } = {}) {
+  var hostIcons = { Pencil: "edit", FolderOpen: "folder", Trash2: "trash", Plus: "plus", MessageSquareQuote: "cite" };
+  function hostMenu(ui, anchor, items, { align, at, label, valid }) {
+    closeLayer();
+    let dismiss, cancelled = false;
+    const finish = () => {
+      if (current !== handle) return;
+      current = null;
+      anchor.setAttribute("aria-expanded", "false");
+    };
+    const handle = { close() {
+      cancelled = true;
+      finish();
+      dismiss?.();
+    } };
+    const rows = items.filter(Boolean).map((it) => {
+      if (it === "-") return { separator: true };
+      if (it.heading) return { section: it.heading };
+      return {
+        label: it.hint ? "".concat(it.label, " (").concat(it.hint, ")") : it.label,
+        icon: hostIcons[it.icon],
+        shortcut: it.kbd,
+        checked: it.checked,
+        disabled: it.disabled,
+        danger: it.danger,
+        run() {
+          if (cancelled || it.disabled || !valid()) return;
+          cancelled = true;
+          it.run();
+        }
+      };
+    });
+    if (label) rows.unshift({ section: label });
+    current = handle;
+    anchor.setAttribute("aria-expanded", "true");
+    const onClose = () => {
+      finish();
+      queueMicrotask(() => {
+        cancelled = true;
+      });
+    };
+    try {
+      dismiss = at ? ui.contextMenu(at.x, at.y, rows, { onClose }) : ui.contextMenu({ anchor, align }, rows, { onClose });
+    } catch (error) {
+      handle.close();
+      throw error;
+    }
+    return handle;
+  }
+  function openMenu(anchor, items, { label = "", align = "start", at = null, ui, valid = () => anchor.isConnected } = {}) {
+    if (ui?.icon && ui.contextMenu) return hostMenu(ui, anchor, items, { label, at, align, valid });
     const menu = h("div", { class: "fvs-menu", role: "menu", "aria-label": label });
     const buttons = [];
     for (const it of items) {
@@ -3437,7 +3486,7 @@
           tabindex: "-1",
           onclick: () => {
             handle.close();
-            it.run();
+            if (valid()) it.run();
           }
         },
         h("span", { class: "fvs-menu-icon" }, it.icon ? icon(it.icon) : null),
@@ -4945,7 +4994,14 @@
         renderSide();
         renderToolbar();
       } else selectScene(el2.dataset.id, { seekTo: false, reveal: false });
-      openMenu(el2, [{ label: t2("quote-to-chat"), icon: "MessageSquareQuote", run: quoteSelection }], { label: t2("timeline"), at: { x: e.clientX, y: e.clientY } });
+      const target = reference();
+      if (!target) return;
+      openMenu(el2, [{ label: t2("quote-to-chat"), icon: "MessageSquareQuote", run: quoteSelection }], {
+        ui: ctx2.ui,
+        label: t2("timeline"),
+        at: { x: e.clientX, y: e.clientY },
+        valid: () => !S.disposed && el2.isConnected && reference() === target
+      });
     });
     let laneEls = [];
     function renderLanes() {
@@ -6812,7 +6868,14 @@
     ].filter(Boolean);
     const projectMenu = (anchor, path, at) => {
       const items = projectActions(path);
-      if (items.length) openMenu(anchor, items.map((x) => x.id === "delete" ? ["-", x] : [x]).flat(), { label: nameOf(path), at, align: at ? "start" : "end" });
+      const list2 = anchor.closest(".fvs-launch-list, .fvs-project-list");
+      if (items.length) openMenu(anchor, items.flatMap((x) => x.id === "delete" ? ["-", x] : [x]), {
+        ui: ctx2.ui,
+        label: nameOf(path),
+        at,
+        align: at ? "start" : "end",
+        valid: () => list2?.isConnected && paths.includes(path)
+      });
     };
     const newProject = () => go("create");
     const nav = { page: "projects" };
@@ -7480,7 +7543,13 @@
       });
       async function scan2() {
         const g = ++gen;
-        studio = dock.top();
+        const next = dock.top();
+        if (studio !== next) {
+          studio = next;
+          items = [];
+          shown = null;
+          paint();
+        }
         let all = [];
         if (studio) try {
           all = await app2.listFiles?.() || [];
@@ -7498,25 +7567,30 @@
         }
       }
       const inScene = (x) => !!(studio?.text() ?? seen)?.includes(x.rel);
-      const menu = (anchor, x) => openMenu(anchor, [
-        { label: t2("bin-place"), icon: "Plus", run: () => void studio?.place(x.path) },
-        app2.reveal ? { label: t2("bin-reveal"), icon: "FolderOpen", run: () => app2.reveal(x.path) } : null,
-        ...app2.trash ? ["-", {
-          label: t2("bin-delete"),
-          icon: "Trash2",
-          danger: true,
-          disabled: inScene(x),
-          hint: inScene(x) ? t2("bin-delete-used") : "",
-          run: safe(async () => {
-            if (inScene(x)) {
-              ctx2.notify?.(t2("bin-delete-used"));
-              return;
-            }
-            await app2.trash(x.path);
-            void scan2();
-          })
-        }] : []
-      ], { label: x.rel });
+      const menu = (anchor, x, at) => {
+        const owner = studio;
+        const valid2 = () => !disposed && anchor.isConnected && !!owner && owner === dock.top() && owner === studio && items.some((item) => item.path === x.path);
+        openMenu(anchor, [
+          { label: t2("bin-place"), icon: "Plus", run: () => void owner?.place(x.path) },
+          app2.reveal ? { label: t2("bin-reveal"), icon: "FolderOpen", run: () => app2.reveal(x.path) } : null,
+          ...app2.trash ? ["-", {
+            label: t2("bin-delete"),
+            icon: "Trash2",
+            danger: true,
+            disabled: inScene(x),
+            hint: inScene(x) ? t2("bin-delete-used") : "",
+            run: safe(async () => {
+              if (!valid2()) return;
+              if (inScene(x)) {
+                ctx2.notify?.(t2("bin-delete-used"));
+                return;
+              }
+              await app2.trash(x.path);
+              void scan2();
+            })
+          }] : []
+        ], { ui: ctx2.ui, label: x.rel, valid: valid2, at });
+      };
       function tile(x) {
         const kind = KIND(x.rel), url = app2.assetUrl?.(x.path), thumb = h("span", { class: "fvs-bin-thumb" });
         if (url && kind === "image") thumb.append(h("img", { src: url, alt: "", loading: "lazy", draggable: "false" }));
@@ -7544,7 +7618,7 @@
             // Enter or Space
             oncontextmenu: (e) => {
               e.preventDefault();
-              menu(e.currentTarget, x);
+              menu(e.currentTarget, x, { x: e.clientX, y: e.clientY });
             }
           },
           thumb,
