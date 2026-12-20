@@ -141,7 +141,15 @@ export function registerWorkspace(ctx, t, { createProject, remember }) {
     app.reveal ? { id: 'reveal', icon: 'FolderOpen', label: t('bin-reveal'), run: () => app.reveal(path) } : null,
     app.trash ? { id: 'delete', icon: 'Trash2', label: t('project-delete'), danger: true, run: () => void deleteProject(path) } : null,
   ].filter(Boolean);
-  const projectMenu = (anchor, path, at) => { const items = projectActions(path); if (items.length) openMenu(anchor, items.map(x => (x.id === 'delete' ? ['-', x] : [x])).flat(), { label: nameOf(path), at, align: at ? 'start' : 'end' }); };
+  const projectMenu = (anchor, path, at) => {
+    const items = projectActions(path);
+    // A refresh replaces the row, but its list and project path remain stable.
+    const list = anchor.closest('.fvs-launch-list, .fvs-project-list');
+    if (items.length) openMenu(anchor, items.flatMap(x => x.id === 'delete' ? ['-', x] : [x]), {
+      ui: ctx.ui, label: nameOf(path), at, align: at ? 'start' : 'end',
+      valid: () => list?.isConnected && paths.includes(path),
+    });
+  };
   const newProject = () => go('create'); // as in Coding Studio: a page with a name, a frame and an idea
   const nav = { page: 'projects' }; // the launchpad's page ('projects' | 'create'), picked in the left navigation
   // the idea typed on the create page, as edited in the Director, until it is sent: the host remounts the studio
@@ -564,7 +572,15 @@ export function registerWorkspace(ctx, t, { createProject, remember }) {
     shell.addEventListener('dragleave', e => { if (!shell.contains(e.relatedTarget)) shell.classList.remove('dropping'); });
     shell.addEventListener('drop', e => { shell.classList.remove('dropping'); if (!fromDisk(e)) return; e.preventDefault(); void store([...e.dataTransfer.files]); });
     async function scan() {
-      const g = ++gen; studio = dock.top();
+      const g = ++gen;
+      const next = dock.top();
+      if (studio !== next) {
+        // Clear the old project's tiles before the asynchronous scan can expose them in a new studio.
+        studio = next;
+        items = [];
+        shown = null;
+        paint();
+      }
       let all = [];
       if (studio) try { all = await app.listFiles?.() || []; } catch { all = []; }
       if (g !== gen || disposed) return;
@@ -580,12 +596,20 @@ export function registerWorkspace(ctx, t, { createProject, remember }) {
      *  plugins (ctx.app.trash), and only for a file no scene uses: the picture would lose it. Renaming has no seam
      *  (2026-10-05) and is left out rather than shown dead. */
     const inScene = x => !!(studio?.text() ?? seen)?.includes(x.rel); // (the text as it is now: the badges' copy is up to a second old)
-    const menu = (anchor, x) => openMenu(anchor, [
-      { label: t('bin-place'), icon: 'Plus', run: () => void studio?.place(x.path) },
-      app.reveal ? { label: t('bin-reveal'), icon: 'FolderOpen', run: () => app.reveal(x.path) } : null,
-      ...(app.trash ? ['-', { label: t('bin-delete'), icon: 'Trash2', danger: true, disabled: inScene(x), hint: inScene(x) ? t('bin-delete-used') : '',
-        run: safe(async () => { if (inScene(x)) { ctx.notify?.(t('bin-delete-used')); return; } await app.trash(x.path); void scan(); }) }] : []),
-    ], { label: x.rel });
+    const menu = (anchor, x, at) => {
+      const owner = studio;
+      const valid = () => !disposed && anchor.isConnected && !!owner && owner === dock.top() && owner === studio && items.some(item => item.path === x.path);
+      openMenu(anchor, [
+        { label: t('bin-place'), icon: 'Plus', run: () => void owner?.place(x.path) },
+        app.reveal ? { label: t('bin-reveal'), icon: 'FolderOpen', run: () => app.reveal(x.path) } : null,
+        ...(app.trash ? ['-', { label: t('bin-delete'), icon: 'Trash2', danger: true, disabled: inScene(x), hint: inScene(x) ? t('bin-delete-used') : '',
+          run: safe(async () => {
+            if (!valid()) return;
+            if (inScene(x)) { ctx.notify?.(t('bin-delete-used')); return; }
+            await app.trash(x.path); void scan();
+          }) }] : []),
+      ], { ui: ctx.ui, label: x.rel, valid, at });
+    };
     function tile(x) {
       const kind = KIND(x.rel), url = app.assetUrl?.(x.path), thumb = h('span', { class: 'fvs-bin-thumb' });
       if (url && kind === 'image') thumb.append(h('img', { src: url, alt: '', loading: 'lazy', draggable: 'false' }));
@@ -597,7 +621,7 @@ export function registerWorkspace(ctx, t, { createProject, remember }) {
         ondragstart: e => { e.dataTransfer.setData(BIN_MIME, JSON.stringify({ path: x.path })); e.dataTransfer.effectAllowed = 'copy'; },
         ondblclick: () => void studio?.place(x.path),
         onclick: e => { if (e.detail === 0) void studio?.place(x.path); }, // Enter or Space
-        oncontextmenu: e => { e.preventDefault(); menu(e.currentTarget, x); },
+        oncontextmenu: e => { e.preventDefault(); menu(e.currentTarget, x, { x: e.clientX, y: e.clientY }); },
       }, thumb, h('span', { class: 'fvs-bin-name', text: x.rel.split('/').pop() }), h('span', { class: 'fvs-bin-used', text: t('bin-used'), hidden: true }),
       ai ? h('span', { class: 'fvs-bin-ai', text: t('bin-ai') }) : null);
     }

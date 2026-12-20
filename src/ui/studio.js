@@ -1087,7 +1087,12 @@ export function mountStudio(ctx, el, path, t, opts = {}) {
     else if (el.matches('.fvs-hitm')) { const id = el.closest('.fvs-clip').dataset.id; S.sel = id; S.selHit = { scene: id, index: +el.dataset.hit }; S.selCap = null; S.selEl = null; markOn(el, id); renderSide(); renderToolbar(); }
     else if (el.matches('.fvs-cap')) { S.selCap = +el.dataset.index; S.selHit = null; S.selEl = null; S.tab = 'captions'; markOn(el); renderSide(); renderToolbar(); }
     else selectScene(el.dataset.id, { seekTo: false, reveal: false }); // the clip's element is kept across renders
-    openMenu(el, [{ label: t('quote-to-chat'), icon: 'MessageSquareQuote', run: quoteSelection }], { label: t('timeline'), at: { x: e.clientX, y: e.clientY } });
+    const target = reference();
+    if (!target) return;
+    openMenu(el, [{ label: t('quote-to-chat'), icon: 'MessageSquareQuote', run: quoteSelection }], {
+      ui: ctx.ui, label: t('timeline'), at: { x: e.clientX, y: e.clientY },
+      valid: () => !S.disposed && el.isConnected && reference() === target,
+    });
   });
 
   /* one lane per audio track: label in the rail, a draggable region with its waveform */
