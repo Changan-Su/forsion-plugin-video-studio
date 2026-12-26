@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.2 — 2026-12-26
+
+- 别的插件可以把片子直接交过来剪：在那边按「去剪辑」，这里新建一个工程，片子按顺序放进工程文件夹的 `media/` 和时间线，然后打开。每次都是新工程，重名往后编号，不碰已有的。片子是拷贝，原来的留在原处；有一段没拷过去就不建工程。需要带 `ctx.handoff` 的 Forsion（2.15.16 起），旧版本照旧，只是没有这一项。工程文件格式不变。
+- **English:** Other plugins can hand their clips over for editing: press their button and a new project is created here, with the clips copied into its `media/` folder and placed on the timeline in order, then opened. It is always a new project (a taken name gets a number), nothing existing is touched, the originals stay where they are, and if one clip cannot be copied no project is made. Needs a Forsion with `ctx.handoff` (2.15.16 and later); older versions work as before without it. The project format is unchanged.
+
 ## 0.14.1 — 2026-11-18
 
 - 插件保存的设置（上次打开的工程、新建工程用的文件夹、信任过的工程）存过却读不出来时（文件读出错、是空的、写到一半或被手改坏），不再按空设置接着用：记住这几样先停用，什么都不保存，原来的设置原样留着，并提示一次。以前在这种情况下新建工程或点「运行预览」，会把保存的设置整个换成只有这一个工程的信任列表，上次的工程、文件夹和以前信任过的工程全丢了。

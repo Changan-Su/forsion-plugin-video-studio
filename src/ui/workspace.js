@@ -15,7 +15,7 @@ const badName = name => /[\/\\:*?"<>|\u0000-\u001f]/.test(name) || /^\.|\.$/.tes
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** A folder of the library as typed on the create page: '' = nothing typed, null = not one (a path on the computer,
  *  a name some system refuses, a hidden folder). */
-const folderPath = text => {
+export const folderPath = text => {
   const typed = text.trim().replace(/\\/g, '/');
   if (!typed) return '';
   if (/^(\/|~|[A-Za-z]:)/.test(typed)) return null;
