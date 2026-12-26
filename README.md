@@ -115,6 +115,16 @@ forsion-video-studio/
 └── test/ · check.mjs
 ```
 
+## 接别的插件交来的片子
+
+插件可以用宿主的 `ctx.handoff.mountButton` 把片子交过来（Forsion 2.15.16 起），交出方写 `to: { id: 'forsion-video-studio', name: 'Video Studio', minVersion: '0.14.2' }`、`receiver: 'video-project'`：
+
+- `files`：片子（mp4 / m4v / webm / mov）、图片、声音，按顺序。前两种各成一个场景，声音进音轨；有别的格式就整个不收。
+- `title`：工程和它文件夹的名字。被占了就往后编号。
+- `data`（可选）：`{ width, height, seconds }`。画幅缺省照第一条片子的形状（短边 1080），一条都读不出来、或者长短边差得太多时 1920 × 1080；`seconds` 是每个文件的时长，只在片子自己读不出时长时用，都没有就按 5 秒。图片一律两小节长。
+
+工程建在「新建视频」页上次填的文件夹里，没填过就在插件的工作文件夹。文件由宿主拷，工程文件最后写：有一个没过去就不建工程。测试在 `test/receive.test.mjs`。
+
 ## 开发
 
 ```sh
@@ -165,3 +175,11 @@ their own timing show up on an Elements lane under the scenes), hand work to the
 side next to Properties, works in the project folder, and anything selected on the timeline can be quoted into it), and
 export a single-file web video or an MP4. The format and
 the scene API are documented in the bundled skill; `examples/episode-2.12` is a complete project.
+
+Other plugins can hand over clips with the host's `ctx.handoff.mountButton` (Forsion 2.15.16 and later): `to: { id:
+'forsion-video-studio', name: 'Video Studio', minVersion: '0.14.2' }`, `receiver: 'video-project'`. `files` are clips,
+pictures and sound in order, `title` names the project, and the optional `data` is `{ width, height, seconds }`
+(without a size the project takes the shape of the first clip, 1080 on its short side, or 1920 × 1080 when no clip can be
+read or its shape is extreme; `seconds` per file, used when a clip's own length cannot be read, else 5; a picture lasts two
+bars). The host copies the files into a new project folder; the project file is written last, so if one file cannot be
+copied there is no project.

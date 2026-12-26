@@ -7,6 +7,7 @@ import { h, dirOf, joinPath } from './util.js';
 import { emptyTemplate } from '../lib/templates.js';
 import { parseProject } from '../lib/project.js';
 import { registerWorkspace } from './workspace.js';
+import { projectFrom } from './receive.js';
 import { EMBED_CSS } from './styles.js';
 import { icon } from './icons.js';
 import { loadSaved } from './data.js';
@@ -80,6 +81,18 @@ if (registered !== false) {
         if (!(await exists(p))) throw new Error(`no such file in the vault: ${p}`);
         workspace.open(p);
       },
+    },
+  });
+
+  // clips from another plugin: the user pressed its button (the host draws it), so a project may be made and opened
+  ctx.handoff?.receive({
+    id: 'video-project',
+    open: async delivery => {
+      let folder = '';
+      try { folder = (await loadSaved(ctx))?.folder || ''; } catch { /* the plugin's own folder then */ }
+      const path = await projectFrom(delivery, { app, t, folder });
+      await trust(ctx, path);
+      workspace.open(path);
     },
   });
 

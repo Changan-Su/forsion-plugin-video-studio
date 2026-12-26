@@ -15,7 +15,7 @@ import { sceneThumbnails } from './thumbnails.js';
 import { exportController } from './export-panel.js';
 import { directorController } from './director-panel.js';
 import { openMenu, openPopover, closeLayer } from './menu.js';
-import { h, dirOf, joinPath, mimeOf, b64 } from './util.js';
+import { h, dirOf, joinPath, mimeOf, b64, mediaDuration, mediaName } from './util.js';
 import { icon } from './icons.js';
 import { trustList, trust } from './data.js';
 export { h, dirOf, joinPath, mimeOf, b64 };
@@ -1512,7 +1512,6 @@ export function mountStudio(ctx, el, path, t, opts = {}) {
   }
 
   /* media: pictures and clips become scenes, sounds become audio tracks */
-  const sanitize = name => name.replace(/[^\w.\-一-鿿]+/g, '-').replace(/^-+|-+$/g, '') || 'media';
   async function freeRel(folder, name, existing) {
     const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
     for (let k = 1; k < 1000; k++) {
@@ -1521,19 +1520,6 @@ export function mountStudio(ctx, el, path, t, opts = {}) {
       if (!taken) return rel;
     }
     throw new Error(`no free name for ${name}`);
-  }
-  /** Seconds of a clip: a File being imported, or the URL of one in the vault. */
-  function mediaDuration(source) {
-    if (!source) return Promise.resolve(0);
-    return new Promise(resolve => {
-      const local = typeof source !== 'string', url = local ? URL.createObjectURL(source) : source, v = document.createElement('video');
-      const done = x => { clearTimeout(timer); if (local) URL.revokeObjectURL(url); v.removeAttribute('src'); resolve(x); };
-      const timer = setTimeout(() => done(0), 8000);
-      v.preload = 'metadata'; v.muted = true;
-      v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? v.duration : 0);
-      v.onerror = () => done(0);
-      v.src = url;
-    });
   }
   /** Put a file of the project (`rel`, relative to it) into the cut: a picture or clip becomes a scene after
    *  `after`, a sound an audio track starting at `at` seconds. The new scene's id, 'track', or null. */
@@ -1579,7 +1565,7 @@ export function mountStudio(ctx, el, path, t, opts = {}) {
         // may have stored another file under that name since this import began (and would be written over).
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (S.disposed) existing = await listed();
-        const rel = await freeRel(kind === 'audio' ? 'audio' : 'media', sanitize(file.name), existing);
+        const rel = await freeRel(kind === 'audio' ? 'audio' : 'media', mediaName(file.name), existing);
         await app.writeBytes(joinPath(dirOf(path), rel), bytes);
         existing?.add(joinPath(dirOf(path), rel));
         if (!place || S.disposed) { stored++; continue; } // (the editor closed meanwhile: the file is in the folder, the bin lists it)
@@ -1901,7 +1887,7 @@ export function mountStudio(ctx, el, path, t, opts = {}) {
     if (!file || !app.writeBytes) return;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer()); // (the bytes first: see importBatch)
-      const rel = await freeRel('media', sanitize(file.name), null);
+      const rel = await freeRel('media', mediaName(file.name), null);
       await app.writeBytes(joinPath(dirOf(path), rel), bytes);
       assets.cache.delete(joinPath(dirOf(path), rel));
       tryCommit(src => {

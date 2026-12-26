@@ -29,6 +29,24 @@ export function b64(bytes) {
   return btoa(s);
 }
 
+/** The name of a file in a project's folder: what a URL and every system take, Chinese included. */
+export const mediaName = name => name.replace(/[^\w.\-一-鿿]+/g, '-').replace(/^-+|-+$/g, '') || 'media';
+/** Seconds of a clip: a File being imported, or the URL of one in the vault. */
+export const mediaDuration = async source => (await clipFacts(source)).seconds;
+/** How long a clip is and how large its picture; 0 = it could not be read. */
+export function clipFacts(source) {
+  if (!source) return Promise.resolve({ seconds: 0, width: 0, height: 0 });
+  return new Promise(resolve => {
+    const local = typeof source !== 'string', url = local ? URL.createObjectURL(source) : source, v = document.createElement('video');
+    const done = x => { clearTimeout(timer); if (local) URL.revokeObjectURL(url); v.removeAttribute('src'); resolve(x); }, none = { seconds: 0, width: 0, height: 0 };
+    const timer = setTimeout(() => done(none), 8000);
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = () => done({ seconds: Number.isFinite(v.duration) ? v.duration : 0, width: v.videoWidth || 0, height: v.videoHeight || 0 });
+    v.onerror = () => done(none);
+    v.src = url;
+  });
+}
+
 // randomUUID is absent on older/insecure plugin hosts; getRandomValues is available there too.
 export function randomId() {
   if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
