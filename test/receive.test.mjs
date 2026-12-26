@@ -56,6 +56,16 @@ test('no size asked for: the shape of the first clip that can be read', async ()
     assert.deepEqual([p.errors, p.meta.width, p.meta.height], [[], ...canvas], String(size));
   }
 });
+test('names that a file system or a URL would refuse still make a project', async () => {
+  const files = ['《...然后》', '- .5 倍速', 'CON', 'nul.a', '🎬', '海\u200b面'].map(title => ({ title, name: `${title}.mp4` }));
+  const b = boot(), d = delivery(files, { title: `${'长'.repeat(59)}🎬🎬尾巴`, data: { seconds: [1e30, 0.0001, 'x', 7] } });
+  await b.receivers[0].open(d);
+  assert.deepEqual(d.log.slice(1, -1).map(x => x[2]), ['media/然后.mp4', 'media/5-倍速.mp4', 'media/_CON.mp4', 'media/_nul.a.mp4', 'media/media.mp4', 'media/海-面.mp4']);
+  assert.equal(d.log[0][2], `${'长'.repeat(59)}🎬`);
+  const p = parseProject(d.log.text);
+  assert.deepEqual([p.errors, p.scenes.map(s => +(s.t1 - s.t0).toFixed(2))], [[], [5, 5, 5, 7, 5, 5]]);
+  for (const [title, name] of [['aux', '_aux'], ['\u200b\u200b', '新视频'], ['half \ud83c', 'half']]) { const e = delivery(shots, { title }); await b.receivers[0].open(e); assert.equal(e.log[0][2], name); }
+});
 test('two of one name, odd names, a picture and a sound; a clip that cannot be read keeps the length it was ordered at', async () => {
   const b = boot({ locale: 'en' }), d = delivery([{ title: 'A/B: "one"', name: 'A/B: "one".mp4' }, { title: 'a b one', name: 'a b one.MP4' }, { title: 'Cover', name: '.cover.png' }, { title: 'Score', name: 'score.mp3' }], { title: ' ..Tide: 1/2 ', data: { width: 3, height: 1e9, seconds: [6] } });
   await b.receivers[0].open(d);

@@ -2029,9 +2029,9 @@
     const fill = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
     src = String(src).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     title = String(title).replace(/[\u0000-\u001f]+/g, " ").trim();
-    const length = kind === "video" || !tempo ? "".concat(Math.round(seconds * 1e3) / 1e3, "s") : "2 bars";
-    if (kind === "video") return { id, title, meta: { length, hits: [0] }, html: '<video src="'.concat(src, '" data-clip-in="0" style="').concat(fill, '"></video>') };
-    return { id, title, meta: { length, hits: [0] }, html: '<img src="'.concat(src, '" alt="" style="').concat(fill, '">'), js: "K('img', [[t0, { s: 1 }], [t1, { s: 1.06 }, 'lin']])" };
+    const length2 = kind === "video" || !tempo ? "".concat(Math.round(seconds * 1e3) / 1e3, "s") : "2 bars";
+    if (kind === "video") return { id, title, meta: { length: length2, hits: [0] }, html: '<video src="'.concat(src, '" data-clip-in="0" style="').concat(fill, '"></video>') };
+    return { id, title, meta: { length: length2, hits: [0] }, html: '<img src="'.concat(src, '" alt="" style="').concat(fill, '">'), js: "K('img', [[t0, { s: 1 }], [t1, { s: 1.06 }, 'lin']])" };
   }
 
   // src/generated/runtime-src.js
@@ -6752,10 +6752,10 @@
     const valid = (path) => typeof path === "string" && path.toLowerCase().endsWith(".fvs.md");
     const listed = (path) => valid(path) && !path.split("/").some((part) => part.startsWith("."));
     const titles = /* @__PURE__ */ new Map();
-    const stemOf = (p) => p.split("/").pop().replace(/\.fvs\.md$/i, "");
+    const stemOf2 = (p) => p.split("/").pop().replace(/\.fvs\.md$/i, "");
     const rows = (query) => paths.map((p) => {
       const m = titles.get(p) || {};
-      return { key: p, title: m.title || stemOf(p), hint: p.slice(0, p.lastIndexOf("/")), icon: "layout", frame: m.frame || "", length: m.length || "" };
+      return { key: p, title: m.title || stemOf2(p), hint: p.slice(0, p.lastIndexOf("/")), icon: "layout", frame: m.frame || "", length: m.length || "" };
     }).filter((r) => "".concat(r.title, " ").concat(r.key).toLocaleLowerCase().includes((query || "").toLocaleLowerCase()));
     async function readTitles(list2) {
       let changed = false;
@@ -6809,7 +6809,7 @@
         ctx2.notify?.(String(e.message || e), { level: "warning" });
       }
     };
-    const nameOf = (path) => titles.get(path)?.title || stemOf(path);
+    const nameOf = (path) => titles.get(path)?.title || stemOf2(path);
     const renameProject = (path) => safe(async () => {
       const was = nameOf(path), title = (await app2.prompt(t2("project-rename-title"), was))?.trim();
       if (!title || title === was) return;
@@ -6830,7 +6830,7 @@
     })();
     const outputOf = (stem) => new RegExp("^".concat(stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "(-\\d+)?\\.(html|mp4|srt|vtt)$"), "i");
     const deleteProject = (path) => safe(async () => {
-      const dir = dirOf2(path), name = nameOf(path), mine = outputOf(stemOf(path));
+      const dir = dirOf2(path), name = nameOf(path), mine = outputOf(stemOf2(path));
       const held = editorsOf(path);
       await Promise.all(held.map((e) => e.release()));
       let own = false;
@@ -7246,7 +7246,7 @@
         folder = next;
         chat.release(handle);
         handle?.dispose();
-        handle = next ? ctx2.tangu.mountChat(body, { agent: AGENT, folder: next, title: titles.get(path)?.title || stemOf(path) }) : null;
+        handle = next ? ctx2.tangu.mountChat(body, { agent: AGENT, folder: next, title: titles.get(path)?.title || stemOf2(path) }) : null;
         if (next) ensureTools(ctx2).catch(() => {
         });
         empty.hidden = !!handle;
@@ -7705,14 +7705,17 @@
     const k = 1080 / Math.min(width, height), even = (n) => 2 * Math.round(n * k / 2);
     return { width: side(even(width)), height: side(even(height)) };
   };
-  var folderName = (title) => String(title || "").replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).replace(/^[.\s]+|[.\s]+$/g, "");
+  var portable = (name) => /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i.test(name) ? "_".concat(name) : name;
+  var folderName = (title) => portable([...String(title || "").replace(/[\p{Cf}\ud800-\udfff]/gu, "").replace(/[\/\\:*?"<>|\p{Cc}]+/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 60).join("").replace(/^[.\s]+|[.\s]+$/g, ""));
+  var stemOf = (name) => portable(mediaName(name).replace(/^[.\-]+/, "") || "media");
+  var length = (n) => Number(n) >= 0.05 && Number(n) <= 86400 ? Number(n) : 0;
   async function projectFrom(delivery, { app: app2, t: t2, folder }) {
     const kinds = delivery.files.map((f) => KIND(f.name));
     if (!kinds.length || kinds.some((k) => !["video", "image", "audio"].includes(k))) throw new Error("only clips, pictures and sound can go into a video project");
-    const { path, name } = await delivery.newFolder(folder && folderPath(folder) || app2.workFolder?.() || "Forsion Video Studio", folderName(delivery.title) || t2("default-name"));
+    const { path, name } = await delivery.newFolder(typeof folder === "string" && folderPath(folder) || app2.workFolder?.() || "Forsion Video Studio", folderName(delivery.title) || t2("default-name"));
     const taken = /* @__PURE__ */ new Set(), saved = [];
     for (const [i, f] of delivery.files.entries()) {
-      const dot = f.name.lastIndexOf("."), stem = mediaName(f.name.slice(0, dot).replace(/^[.\s]+/, "")), dir = kinds[i] === "audio" ? "audio" : "media";
+      const dot = f.name.lastIndexOf("."), stem = stemOf(f.name.slice(0, dot)), dir = kinds[i] === "audio" ? "audio" : "media";
       let rel = "";
       for (let k = 1; !rel || taken.has(rel.toLowerCase()); k++) rel = "".concat(dir, "/").concat(k === 1 ? stem : "".concat(stem, "-").concat(k)).concat(f.name.slice(dot));
       taken.add(rel.toLowerCase());
@@ -7722,7 +7725,7 @@
     const data = delivery.data && typeof delivery.data === "object" ? delivery.data : {};
     const said = Array.isArray(data.seconds) ? data.seconds : [];
     const facts = await Promise.all(saved.map((rel, i) => kinds[i] === "video" ? clipFacts(app2.assetUrl?.("".concat(path, "/").concat(rel))) : null));
-    const seconds = facts.map((f, i) => f?.seconds || (said[i] > 0 ? Number(said[i]) : 5));
+    const seconds = facts.map((f, i) => length(f?.seconds) || length(said[i]) || 5);
     const first = facts.find((f) => f?.width && f.height), asked = { width: side(data.width), height: side(data.height) };
     const { width, height } = asked.width && asked.height ? asked : first ? canvasOf(first) : { width: 0, height: 0 }, audio = saved.filter((_, i) => kinds[i] === "audio");
     let src = setProjectMeta(emptyTemplate({ title: name, zh: !t2.en() }), {

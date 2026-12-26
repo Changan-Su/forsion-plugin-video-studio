@@ -16,17 +16,23 @@ const EXT = '.fvs.md';
 const side = n => (Number.isInteger(n) && n >= 16 && n <= 7680 ? n : 0);
 /** A canvas of this shape, 1080 on its short side. */
 const canvasOf = ({ width, height }) => { const k = 1080 / Math.min(width, height), even = n => 2 * Math.round((n * k) / 2); return { width: side(even(width)), height: side(even(height)) }; };
-/** A title as a folder name every system takes. */
-const folderName = title => String(title || '').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/^[.\s]+|[.\s]+$/g, '');
+/** Windows gives these names to devices, with any ending. */
+const portable = name => (/^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i.test(name) ? `_${name}` : name);
+/** A title as a folder name every system takes. Cut by whole characters; half of one cannot be written into a URL. */
+const folderName = title => portable([...String(title || '').replace(/[\p{Cf}\ud800-\udfff]/gu, '').replace(/[\/\\:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 60).join('').replace(/^[.\s]+|[.\s]+$/g, ''));
+/** The name of one file, without a dot in front: hidden files are not taken. */
+const stemOf = name => portable(mediaName(name).replace(/^[.\-]+/, '') || 'media');
+/** A length to put on the timeline, or 0. */
+const length = n => (Number(n) >= 0.05 && Number(n) <= 86400 ? Number(n) : 0);
 
 /** o: { app, t, folder: the folder typed last on the create page }. The new project's path. */
 export async function projectFrom(delivery, { app, t, folder }) {
   const kinds = delivery.files.map(f => KIND(f.name));
   if (!kinds.length || kinds.some(k => !['video', 'image', 'audio'].includes(k))) throw new Error('only clips, pictures and sound can go into a video project');
-  const { path, name } = await delivery.newFolder((folder && folderPath(folder)) || app.workFolder?.() || 'Forsion Video Studio', folderName(delivery.title) || t('default-name'));
+  const { path, name } = await delivery.newFolder((typeof folder === 'string' && folderPath(folder)) || app.workFolder?.() || 'Forsion Video Studio', folderName(delivery.title) || t('default-name'));
   const taken = new Set(), saved = [];
   for (const [i, f] of delivery.files.entries()) {
-    const dot = f.name.lastIndexOf('.'), stem = mediaName(f.name.slice(0, dot).replace(/^[.\s]+/, '')), dir = kinds[i] === 'audio' ? 'audio' : 'media';
+    const dot = f.name.lastIndexOf('.'), stem = stemOf(f.name.slice(0, dot)), dir = kinds[i] === 'audio' ? 'audio' : 'media';
     let rel = '';
     for (let k = 1; !rel || taken.has(rel.toLowerCase()); k++) rel = `${dir}/${k === 1 ? stem : `${stem}-${k}`}${f.name.slice(dot)}`;
     taken.add(rel.toLowerCase());
@@ -37,7 +43,7 @@ export async function projectFrom(delivery, { app, t, folder }) {
   const said = Array.isArray(data.seconds) ? data.seconds : [];
   // read from the copies: what a clip was ordered at and what it came out as differ by a few frames
   const facts = await Promise.all(saved.map((rel, i) => (kinds[i] === 'video' ? clipFacts(app.assetUrl?.(`${path}/${rel}`)) : null)));
-  const seconds = facts.map((f, i) => f?.seconds || (said[i] > 0 ? Number(said[i]) : 5));
+  const seconds = facts.map((f, i) => length(f?.seconds) || length(said[i]) || 5);
   const first = facts.find(f => f?.width && f.height), asked = { width: side(data.width), height: side(data.height) };
   const { width, height } = asked.width && asked.height ? asked : first ? canvasOf(first) : { width: 0, height: 0 }, audio = saved.filter((_, i) => kinds[i] === 'audio');
   let src = setProjectMeta(emptyTemplate({ title: name, zh: !t.en() }), {
