@@ -2,6 +2,7 @@ import { h, dirOf, joinPath, randomId } from './util.js';
 import { handOff, ensureTools } from './ai.js';
 import { exportHtml } from './exporter.js';
 import { CSS } from './styles.js';
+import { mediaHealth } from '../lib/media-health.js';
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
@@ -10,6 +11,7 @@ export function exportController(ctx, state, assets, t, flush) {
   const stem = path.split('/').pop().replace(/\.fvs\.md$/i, '');
   const index = joinPath(dir, `.fvs-jobs/${stem}.latest.json`);
   const listeners = new Set(); let job = null, disposed = false, reading = false, starting = false;
+  let media = { status: 'idle', refs: [], available: [], missing: [], unknown: false }, mediaRun = 0;
   const emit = () => listeners.forEach(fn => fn());
   const active = () => job && !['done', 'failed', 'cancelled'].includes(job.status);
   async function refresh() {
@@ -31,6 +33,17 @@ export function exportController(ctx, state, assets, t, flush) {
   }
   const timer = setInterval(refresh, 1000); void refresh();
   async function cancel() { if (!active()) return; await app.writeFile(job.record + '.cancel', 'cancel\n'); if (job.status === 'queued') { job = { ...job, status: 'cancelled' }; await app.writeFile(job.record, JSON.stringify(job)); } emit(); }
+  async function checkMedia(project = state().p) {
+    const run = ++mediaRun;
+    media = { status: 'checking', refs: [], available: [], missing: [], unknown: false }; emit();
+    let listed;
+    try { listed = typeof app.listFiles === 'function' ? await app.listFiles() : undefined; } catch { listed = undefined; }
+    const result = mediaHealth(project, path, listed);
+    if (run !== mediaRun || disposed) return result;
+    media = { ...result, status: result.unknown ? 'unknown' : result.missing.length ? 'missing' : 'ok' };
+    emit();
+    return result;
+  }
   async function start(options) {
     if (starting || active()) return; starting = true;
     try {
@@ -38,6 +51,8 @@ export function exportController(ctx, state, assets, t, flush) {
       const s = state();
       if (!s.trusted || s.p.errors.some(e => e.level === 'error')) throw new Error(t('export-invalid'));
       if (!app.hostPath?.(path)) throw new Error(t('export-host-only'));
+      const health = await checkMedia(s.p);
+      if (!health.unknown && health.missing.length) throw new Error(t('export-media-blocked'));
       // the fields show three decimals: allow that much rounding past either end, then clamp
       const from = Math.max(0, Number(options.from)), to = Math.min(s.p.length, Number(options.to));
       if (!Number.isFinite(from) || !Number.isFinite(to) || Number(options.from) < -1e-3 || Number(options.to) > s.p.length + 1e-3 || to <= from) throw new Error(t('export-range-invalid'));
@@ -86,6 +101,8 @@ export function exportController(ctx, state, assets, t, flush) {
     const captions = h('input', { type: 'checkbox', checked: true, 'data-export': 'captions' });
     const captionsRow = h('label', { class: 'fvs-check' }, captions, t('export-captions'));
     const summary = h('div', { class: 'fvs-summary' }, h('span'), h('span'));
+    const mediaStatus = h('div', { class: 'fvs-export-status', role: 'status', 'aria-live': 'polite', hidden: true });
+    const mediaCheck = h('button', { type: 'button', class: 'fvs-btn', onclick: async () => { mediaCheck.disabled = true; try { await checkMedia(); } finally { if (!disposed) mediaCheck.disabled = false; } } }, t('export-media-check'));
     const status = h('div', { class: 'fvs-export-status', role: 'status', 'aria-live': 'polite', hidden: true });
     const message = h('p', { class: 'fvs-hint', role: 'alert' });
     // the range buttons write real seconds into from/to, so a job always records what it rendered
@@ -119,6 +136,13 @@ export function exportController(ctx, state, assets, t, flush) {
       summary.children[0].textContent = `${even(W * k)} × ${even(H * k)} · ${fps.value} fps`;
       summary.children[1].textContent = `${clock(Math.max(0, +to.value - +from.value))}`;
       go.disabled = !!active();
+      mediaStatus.replaceChildren();
+      mediaStatus.hidden = media.status === 'idle';
+      if (media.status !== 'idle') {
+        const label = media.status === 'checking' ? t('export-media-checking') : media.status === 'ok' ? t('export-media-ok', { n: media.refs.length }) : media.status === 'missing' ? t('export-media-missing', { files: media.missing.join(', ') }) : t('export-media-unknown');
+        mediaStatus.append(h('span', { text: label }));
+        if (media.status === 'missing') mediaStatus.setAttribute('role', 'alert'); else mediaStatus.setAttribute('role', 'status');
+      }
       status.replaceChildren(); status.hidden = !job;
       if (!job) return;
       status.append(h('strong', { text: t(`export-status-${job.status}`) }), h('progress', { max: 100, value: job.progress || 0, 'aria-label': t('export-progress') }),
@@ -144,7 +168,7 @@ export function exportController(ctx, state, assets, t, flush) {
         field('export-size', scale), field('project-fps', fps), field('export-quality', quality),
         field('export-range', range), custom,
         h('label', { class: 'fvs-check' }, audio, t('export-audio')), captionsRow,
-        summary, status, message),
+        summary, h('div', { class: 'fvs-row' }, mediaCheck), mediaStatus, status, message),
       h('div', { class: 'fvs-form-actions', 'data-hook': 'form-actions' }, go, web)));
     for (const control of [fps, from, to, audio, captions]) control.addEventListener('input', () => { edited = true; render(); });
     listeners.add(render); body.append(root); render();
