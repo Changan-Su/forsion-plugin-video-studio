@@ -12,15 +12,20 @@ import { scan, videos } from '../lib/html.js';
 import { onsetEnvelope, syncReport, ONSET_SR } from '../lib/onsets.js';
 import { TEMPLATES } from '../lib/templates.js';
 import RUNTIME from '../generated/runtime-src.js';
+import { cuts, mediaProbe, outputCut, pauses } from './cuts.js';
 import { renderVideo, renderJob } from './render.js';
 import { trackPoint, coverPoint } from '../lib/track.js';
 import { combosLine } from '../lib/combos.js';
 import { HYPERFRAMES_VERSION, reviewTimes, groupFindings, formatReview, footageTimes, footageOnScreen, footageFindings, scrimsOnScreen, scrimFindings, wordedScenes } from '../lib/review.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const HELP = `fvs ${VERSION} — Forsion Video Studio
 
   fvs new <file.fvs.md> [--template eva|blank] [--title T]   start a project
+  fvs cuts <list.json|project.fvs.md> [--format timeline|fvs|jianying] [--out file]
+                                       check local clips with ffprobe, print a timeline or make a new cut
+  fvs pauses <media> [--db -35] [--min 0.8] [--pad 0.2] [--fps 30] [--out list.json]
+                                       suggest speech cuts from long quiet intervals (ffmpeg + ffprobe)
   fvs info <file>                      scenes, times, hits (read this before editing)
   fvs check <file> [--runtime]         parse errors; --runtime also runs every scene script in a browser
   fvs review <file> [--at t,t…] [--all] [--json]   what the frames look like: text hidden, overlapping, off frame,
@@ -233,6 +238,16 @@ const commands = {
     log(path);
   },
 
+  async cuts() {
+    if (pos.length !== 1) die('fvs cuts <list.json|project.fvs.md>');
+    outputCut(cuts(pos[0], flags.format), dirname(pos[0]), flags.out, flags.format === 'fvs');
+  },
+
+  async pauses() {
+    if (pos.length !== 1) die('fvs pauses <media>');
+    outputCut(pauses(pos[0], flags, ffmpegBin()), '.', flags.out);
+  },
+
   async info() {
     const { p } = load(pos[0]);
     report(p, { fail: false });
@@ -263,13 +278,39 @@ const commands = {
     for (const e of missingMedia(ctx)) { console.error(`error line ${e.line}${e.scene ? ` [${e.scene}]` : ''}: ${e.message}`); n++; }
     if (flags.runtime) {
       const browser = await chromium();
-      const { pg, st, logs } = await openStage(ctx, browser);
-      // let every scene with footage show a frame: clips that cannot be played are reported
-      const withVideo = ctx.p.scenes.filter(s => videos(s.html).length);
-      for (const s of withVideo) await pg.evaluate(x => __stage.seek(x), s.t0);
-      if (withVideo.length) st.errors = await pg.evaluate(() => __stage.errors);
-      n += runtimeErrors(st, logs);
-      await browser.close();
+      let stage;
+      try {
+        stage = await openStage(ctx, browser);
+        const { pg, st, logs } = stage;
+        const probe = mediaProbe(ctx.dir);
+        for (const s of ctx.p.scenes) {
+          const clips = videos(s.html);
+          if (!clips.length) continue;
+          const durations = await pg.evaluate(async ({ id, at }) => {
+            await __stage.seek(at);
+            const scene = [...document.querySelectorAll('.fvs-scene')].find(el => el.dataset.scene === id);
+            return scene ? [...scene.querySelectorAll('video')].map(v => v.duration) : [];
+          }, { id: s.id, at: s.t0 });
+          clips.forEach((v, i) => {
+            if (v.loop) return;
+            const end = v.clipIn + s.in + s.dur;
+            let duration = durations[i];
+            // HTMLMediaElement.duration can include audio after the last picture.
+            try {
+              const stream = probe(v.src).video;
+              if (Number.isFinite(stream)) duration = stream;
+            } catch { /* The regular runtime check also works without ffprobe. */ }
+            if (Number.isFinite(duration) && end - duration >= 1 / ctx.p.meta.fps - 1e-6) {
+              console.error(`warn  [${s.id}] ${v.src}: cut ends at ${end.toFixed(3)} s in a ${duration.toFixed(3)} s file. Last frame held for ${Math.min(s.dur, end - duration).toFixed(3)} s. Shorten the scene or move its in-point unless intentional.`);
+            }
+          });
+        }
+        st.errors = await pg.evaluate(() => __stage.errors);
+        n += runtimeErrors(st, logs);
+      } finally {
+        await browser.close();
+        if (stage) rmSync(stage.tmp, { recursive: true, force: true });
+      }
     }
     if (n) die(`${n} error(s)`);
     log(`ok · ${ctx.p.scenes.length} scenes · ${ctx.p.length.toFixed(2)} s${flags.runtime ? ' · scripts ran clean' : ''}`);

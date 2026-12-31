@@ -2,7 +2,7 @@
 
 AI 辅助的网页动画视频编辑器。Forsion 2.12 的宣传片就是用这套工具做的，现在它是一个插件。
 
-当前版本 **0.12.0**（更新记录见 [CHANGELOG.md](./CHANGELOG.md)），需要 Forsion 2.12.2 或更新的版本。最初从 [Forsion 的功能分支](https://github.com/Changan-Su/Forsion/tree/claude/sweet-babbage-k6qe0z/plugins/forsion-video-studio) 完整导入，源提交 `7d8573ed31783ec886f3e81604721ae8ca619a89`；初始导入提交为 `149f547`，后续在此仓库单独维护。源码、构建产物、Agent、技能、命令行、配乐工具，以及示例的图片与 MP3 均随仓库保存。
+当前版本 **0.15.1**（更新记录见 [CHANGELOG.md](./CHANGELOG.md)），需要 Forsion 2.12.2 或更新的版本。最初从 [Forsion 的功能分支](https://github.com/Changan-Su/Forsion/tree/claude/sweet-babbage-k6qe0z/plugins/forsion-video-studio) 完整导入，源提交 `7d8573ed31783ec886f3e81604721ae8ca619a89`；初始导入提交为 `149f547`，后续在此仓库单独维护。源码、构建产物、Agent、技能、命令行、配乐工具，以及示例的图片与 MP3 均随仓库保存。
 
 工作台按 Genesis 设计语言排布（规范见仓根 `DESIGN.md`「媒体创作工作台」一节）：顶部一条工具栏（片名、保存状态、撤销重做、AI 导演、导出），中间是按工程比例居中的舞台和走带，时间线在下方。场景只在时间线上出现一次，片段直接显示缩略图。在视频工作室 Space 里，界面全部用原生面板：没打开工程时左栏是导航、主区是启动台（照 Coding Studio），打开工程后左栏换成素材区，时间线在底部面板（只横跨素材区和编辑器），右栏从上到下是属性和「对话」两个标签，导出用右侧的 Extend View（没有 `ctx.tangu.mountChat` 的 Forsion 上，AI 导演也是 Extend View）；在文件标签页、浮窗和不支持底部面板的旧版 Forsion 里，时间线画在编辑器下方，属性等是盖在右侧的面板。窄窗口时属性栏变成浮层、按钮收成图标。
 
@@ -98,6 +98,38 @@ node tools/fvs.mjs sync my-video.fvs.md         # 拍点有没有落在配乐的
 node tools/fvs.mjs html my-video.fvs.md         # 单文件网页视频
 node tools/fvs.mjs captions my-video.fvs.md --out my-video.srt   # 字幕轨导出为 SRT
 ```
+
+## 硬剪、口播与剪映草稿
+
+在视频工作室的对话里可以直接说「第一段取 3.5 到 6 秒，第二段取 8 到 10 秒，只静音第二段。保留原画幅，字幕放在字幕轨上」。想继续在剪映编辑，就指明用已连接的剪映 MCP 新建草稿。生成计划、生成草稿、在剪映里打开、导出成片是四个不同的结果。
+
+也可以自己写 `shots.json`。文件放在工程目录，时间用秒，`to` 是素材的出点，不含该时刻。`caption` 覆盖对应镜头。要单独定字幕时间，用顶层 `captions` 数组，每条写 `start`、`end` 和 `text`，按成片计时。
+
+```json
+{
+  "title": "演示",
+  "fps": 30,
+  "clips": [
+    { "src": "media/a.mp4", "from": 3.5, "to": 6, "caption": "选择片段" },
+    { "src": "media/b.mp4", "from": 8, "to": 10, "mute": true }
+  ]
+}
+```
+
+在工程目录运行以下命令，按需要选择。需要本机 ffprobe（或设置 `FFPROBE`），检测停顿另需 ffmpeg。路径相对于清单或工程，使用正斜杠。输出文件须与输入清单或工程同目录，已有文件不会被覆盖。
+
+```sh
+node ../.fvs-tools/fvs.mjs cuts shots.json --format fvs --out edit.fvs.md
+node ../.fvs-tools/fvs.mjs check edit.fvs.md --runtime
+node ../.fvs-tools/fvs.mjs cuts edit.fvs.md --format jianying --out plan.json
+node ../.fvs-tools/fvs.mjs cuts edit.fvs.md --out timeline.json
+node ../.fvs-tools/fvs.mjs pauses media/talk.mp4 --out proposal.json
+```
+
+- 新工程按输出帧率取整，默认 30 帧，画幅随第一段，也可同时指定 `width` 和 `height`。`pauses` 把建议清单放在当前目录，默认检测低于 −35 dB、持续至少 0.8 秒的停顿，两侧各留约 0.2 秒。先复听，确认没有切掉轻声、句尾或刻意停顿，再用 `cuts` 生成工程。检测只看音量，不识别语义。
+- 从已有工程转交时，每个场景只支持一段普通视频。动效、转场、循环或叠加层无法按硬剪交接。只传剪辑时间、音量和字幕文字与时间，样式和构图留在原工程。`check --runtime` 用 ffprobe 核对视频流时长，无法探测时仅按播放器时长提示意外定格。故意保留最后一帧的工程仍能播放。
+- `jianying` 对应 [Angelo236/jianying-draft-mcp](https://github.com/Angelo236/jianying-draft-mcp) 的 1.0 计划格式。工程目录须是服务配置的素材根目录。先让 MCP 校验 `plan.json`，再按需建草稿。仅支持画幅一致的主轨、原声音量和可编辑字幕。独立音轨会阻止生成此格式，可改用支持音轨的工具和 `timeline.json`。后者用整数微秒分别表示源入点、成片起点和时长，音量为线性值，需按目标工具的参数转换。
+- 复验可运行 `node --test test/cuts.test.mjs`。真实导演用 `npm run verify:edit -- --only hardcut,jianying`，需已构建的 Tangu 引擎和模型登录。`FVS_DEMOS` 指向存放 `child-sessions.mp4` 和 `chat-branch-canvas.mp4` 的 Forsion 2.13.5 录屏目录，默认 `../../outputs/release-demos-2.13.5`。`FVS_JIANYING_MCP` 指向上述服务的可执行文件，测试使用隔离的草稿目录，不向剪映安装草稿。可把 `FVS_PRIOR_DIRECTOR` 指向旧版仓库的 `agents/fvs-director/`，模拟升级后保留原导演配置。
 
 ## 包里有什么
 

@@ -1,8 +1,8 @@
 ---
 name: forsion-video-studio
-description: Make and edit Forsion Video Studio videos — web-animation videos written as a single .fvs.md project file (HTML/CSS scenes, keyframes, a beat-grid timeline and a score). Use when the user asks for a promo, trailer, intro, title sequence, animated explainer or "a video like the 2.12 one", when the user gives clips to cut into a montage, recap or promo, when a .fvs.md file is involved, when the user quotes a scene, an element, a hit or a caption from the Video Studio timeline, or when asked to render, score, re-time, illustrate or check the sync of such a video.
+description: Cut footage in Forsion, trim pauses, transfer hard cuts and editable subtitles to a connected Jianying (剪映) or other editing MCP, or make and edit Forsion Video Studio videos — web-animation videos written as a single .fvs.md project file (HTML/CSS scenes, keyframes, a beat-grid timeline and a score). Use when the user asks for a promo, trailer, intro, title sequence, animated explainer or "a video like the 2.12 one", when the user gives clips to cut into a montage, recap or promo, when a .fvs.md file is involved, when the user quotes a scene, an element, a hit or a caption from the Video Studio timeline, or when asked to render, score, re-time, illustrate or check the sync of such a video.
 metadata:
-  version: 0.7.0
+  version: 0.8.0
   author: Forsion
   category: Forsion
 ---
@@ -16,6 +16,18 @@ the editor reloads the file whenever it changes on disk.
 
 Your jobs: write new projects and scenes, change pacing and copy, score the video, write captions, make
 pictures for it, check that the picture cuts land on the music, and render MP4s.
+
+## Hard cuts and editable drafts
+
+First identify the requested editor and deliverable. A plain "cut these clips" calls for straight cuts.
+Treat the Director's directions about moving the picture, adding titles or cutting to a beat as montage
+directions only. For a straight trim, interview, screen recording, removal of
+pauses or a handoff to an editing MCP, read `references/hard-cuts.md` before editing. Use `fvs cuts` to check
+source windows, assemble a plain cut or prepare the handoff. An explicit time range takes precedence over a beat.
+Preserve framing, order, speech, original audio and subtitles unless asked to change them. Skip the montage
+treatment (titles, motion, music, transitions) unless requested. For a named external editor, check the actual
+tools and their schemas first. A plan is not a draft. Report which result you verified and leave the native file
+alone when the task is only a handoff.
 
 ## In the editor's conversation
 
@@ -66,6 +78,8 @@ go. The music toolkit sits beside it in `music/` (read its README.md before scor
 ```
 node fvs.mjs new <file.fvs.md> [--template eva|blank] [--title T]
 node fvs.mjs info <project>                 # scenes, start/end, hits → READ THIS FIRST
+node fvs.mjs cuts <list.json|project.fvs.md> [--format timeline|fvs|jianying] [--out file]   # needs ffprobe
+node fvs.mjs pauses <media> --out proposal.json   # long pauses only, needs ffmpeg and ffprobe
 node fvs.mjs check <project> --runtime      # parse errors + runs every scene script in a browser
 node fvs.mjs review <project> [--at cards,cards:3,12.5]   # what the frames look like (below) → read it, fix, mark
 node fvs.mjs sheet <project> [--every 2]    # contact sheet PNG (one frame per scene, or every N s) → look at it
@@ -324,8 +338,8 @@ the on-screen story: time each to its line (scene starts and hit times from `fvs
 anchors), keep them off on-screen text where you can, then `check` (bad times and cues after the end are
 reported) and look at a `still` inside a cue.
 
-**Cut footage.** When the user gives you clips to cut (a montage, a recap of screen recordings, a trailer
-from their shots), every shot is a window you choose inside a file. Choose it by looking:
+**Cut footage.** The following treatment applies only to a requested stylized montage, trailer or promo.
+Every shot is a window you choose inside a file. Choose it by looking:
 
 1. `fvs frames media/*` (or the files you were given) writes one contact sheet per file to a temporary folder,
    every frame labelled with its time in the file (every 2 s; long files get a wider step, at most about 24
@@ -359,7 +373,7 @@ from their shots), every shot is a window you choose inside a file. Choose it by
    Choose the level from the brief before you write the scenes, and say which in your reply:
    - *calm* (a mood piece, landscapes, "quiet", "gentle"): one slow push or pull per shot, words fading or blurring
      in, a soft transition where it helps;
-   - *standard*, **the default**, also for a plain "cut these clips": every shot has a camera move (a slow push, or a
+   - *standard*, the default for a requested stylized montage: every shot has a camera move (a slow push, or a
      drift once it is scaled up; one direction per shot), the film's own title and the closing line arrive
      kinetically (word by word, `zoom` or `wipe`, not a plain cut or fade; other words in an opener do not stand in
      for the title), and every shot has at least one hit where something happens inside it (a punch-in, a line

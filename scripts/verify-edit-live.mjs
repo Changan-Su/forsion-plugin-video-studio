@@ -3,6 +3,9 @@
 // (the session's folder is the project's; the clips are in its media/ as the media bin imports them). It never names a
 // tool or an attribute and reads the result from the files, a render and `fvs review`:
 //
+//   hardcut   two real screen recordings, exact windows and editable captions without montage styling
+//   jianying  the same windows as a new editable draft through an isolated local jianying-draft-mcp
+//             (set FVS_JIANYING_MCP to the executable from Angelo236/jianying-draft-mcp v0.1.1)
 //   montage   seven real clips (Wikimedia Commons, see scripts/lib/fetch-footage.mjs) into a ~20 s city film: most
 //             clips used, each picked from inside its file, cuts on the 120 BPM grid, title and closing line, the
 //             clips' own sound kept but lower; the clips looked at in several frames (`fvs frames`, or ffmpeg at a
@@ -50,7 +53,7 @@ import { spawn, execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createServer as netServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, appendFileSync, statSync } from 'node:fs';
+import { realpathSync, readdirSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, appendFileSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,7 +78,9 @@ const ONLY = new Set((onlyAt > 0 ? process.argv[onlyAt + 1] : 'montage,recap,rec
 const DEMOS = resolve(process.env.FVS_DEMOS || join(repo, '../../outputs/release-demos-2.13.5'));
 const RECAP = ['chat-branch-canvas', 'child-sessions', 'forsion-clip', 'guide-space', 'home-glyph-wallpaper', 'penzor-cloud'];
 assert.ok(existsSync(join(repo, 'node_modules/playwright-core')), 'npm install in the plugin repo first (playwright-core)');
-const footage = await fetchFootage(join(repo, 'artifacts/footage/city'));
+const footage = [...ONLY].some(k => ['montage', 'recut', 'legible', 'promo'].includes(k))
+  ? await fetchFootage(join(repo, 'artifacts/footage/city')) : null;
+if (ONLY.has('jianying')) assert.ok(existsSync(process.env.FVS_JIANYING_MCP || ''), 'Set FVS_JIANYING_MCP to jianying-draft-mcp');
 
 const startedAt = new Date().toISOString();
 const out = mkdtempSync(join(tmpdir(), 'fvs-edit-live-'));
@@ -84,6 +89,12 @@ const artifacts = resolve(process.env.FVS_EDIT_OUT || join(repo, 'artifacts/edit
 rmSync(artifacts, { recursive: true, force: true }); mkdirSync(artifacts, { recursive: true });
 const log = join(artifacts, 'engine.log'); writeFileSync(log, '');
 for (const d of [home, work, join(out, 'workspace')]) mkdirSync(d, { recursive: true });
+// Upgrades retain an existing Director profile but read the new plugin skill.
+if (process.env.FVS_PRIOR_DIRECTOR) {
+  const agent = join(home, 'agents/fvs-director');
+  mkdirSync(agent, { recursive: true });
+  for (const name of ['config.toml', 'SOUL.md']) cpSync(join(process.env.FVS_PRIOR_DIRECTOR, name), join(agent, name));
+}
 const bundle = join(shared, 'plugins/forsion-video-studio');
 cpSync(repo, bundle, { recursive: true, filter: p => !/\/(\.git|node_modules|artifacts)(\/|$)/.test(p) });
 cpSync(join(repo, 'tools'), join(work, '.fvs-tools'), { recursive: true });
@@ -111,13 +122,21 @@ await new Promise(r => images.listen(0, '127.0.0.1', r));
 const providers = join(out, 'providers.json');
 writeFileSync(providers, JSON.stringify([{ providerId: 'fvsstub', baseUrl: `http://127.0.0.1:${images.address().port}/v1`, imageModelIds: ['fvsstub-image'] }]));
 
+const draftWork = join(out, 'mcp-output');
+if (ONLY.has('jianying')) {
+  const assets = join(work, 'jianying');
+  mkdirSync(assets, { recursive: true });
+  const server = { command: resolve(process.env.FVS_JIANYING_MCP), args: [],
+    env: { JIANYING_ASSET_ROOT: assets, JIANYING_WORKSPACE: draftWork, JIANYING_DRAFT_ROOT: '' } };
+  writeFileSync(join(shared, 'config.json'), JSON.stringify({ mcp: { mcpServers: { jianying: server } } }));
+}
 const TOKEN = randomUUID();
 const port = await new Promise(r => { const s = netServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 const base = `http://127.0.0.1:${port}`;
 const authLink = join(shared, 'provider-auth.json');
 symlinkSync(AUTH, authLink);
 const child = spawn(process.execPath, [entry, '--port', String(port), '--host', '127.0.0.1', '--data-dir', join(home, 'state.db'), '--sandbox', 'auto', '--cloud-url', 'http://127.0.0.1:9', '--token', TOKEN, '--providers-file', providers], {
-  env: { ...process.env, TANGU_HOME: home, TANGU_DEFAULT_WORKSPACE: join(out, 'workspace'), TANGU_BROWSER_CDP: 'off', TANGU_BROWSER_EXTENSION: '0', FORSION_DESKTOP_CONFIG: join(out, 'no-desktop-config.json'), FORSION_AMADEUS_VAULT: vault },
+  env: { ...process.env, TANGU_HOME: home, TANGU_LISTEN_FIRST: '0', TANGU_DEFAULT_WORKSPACE: join(out, 'workspace'), TANGU_BROWSER_CDP: 'off', TANGU_BROWSER_EXTENSION: '0', FORSION_DESKTOP_CONFIG: join(out, 'no-desktop-config.json'), FORSION_AMADEUS_VAULT: vault },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 child.stdout.on('data', d => appendFileSync(log, d)); child.stderr.on('data', d => appendFileSync(log, d));
@@ -149,8 +168,8 @@ async function ask(sessionId, message, dir, timeoutMs = 1_500_000) {
           if (!line.startsWith('data:')) continue;
           let e; try { e = JSON.parse(line.slice(5).trim()); } catch { continue; }
           const p = e.payload || {};
-          if (e.type === 'tool_call') ev.tools.push({ name: p.name || '?', args: typeof p.arguments === 'string' ? p.arguments : JSON.stringify(p.arguments || {}) });
-          else if (e.type === 'tool_result') ev.results.push({ name: p.name || '?', isError: !!p.isError, result: String(p.result || '').slice(0, 800) });
+          if (e.type === 'tool_call') ev.tools.push({ id: p.id, order: ev.tools.length + ev.results.length, name: p.name || '?', args: typeof p.arguments === 'string' ? p.arguments : JSON.stringify(p.arguments || {}) });
+          else if (e.type === 'tool_result') ev.results.push({ id: p.id, order: ev.tools.length + ev.results.length, name: p.name || '?', isError: !!p.isError, result: String(p.result || '').slice(0, 4096) });
           else if (e.type === 'approval_request') await api(`/agent/runs/${p.runId || runId}/approvals/${p.approvalId || p.id}`, { method: 'POST', body: JSON.stringify({ action: 'approve' }) }).catch(() => {});
           else if (e.type === 'done') { ev.content = String(p.content || ''); break outer; }
           else if (e.type === 'error') { ev.error = String(p.error || 'error'); break outer; }
@@ -252,6 +271,104 @@ try {
   const agents = list(await api('/agent/agents'), 'agents');
   assert.ok(agents.some(a => a.slug === 'fvs-director'), `the bundle's agent was seeded (${agents.map(a => a.slug).join(', ')})`);
   console.log(`engine ready · ${MODEL} · ${out}`);
+
+  const demoClips = [];
+  if (ONLY.has('hardcut') || ONLY.has('jianying')) {
+    // The screen recordings have no audio. Add a probe tone to both to test the mute on the actual render.
+    for (const name of ['child-sessions.mp4', 'chat-branch-canvas.mp4']) {
+      const file = join(out, name);
+      execFileSync('ffmpeg', ['-v', 'error', '-i', join(DEMOS, name), '-f', 'lavfi', '-i', 'sine=frequency=480:d=30',
+        '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-shortest', file]);
+      demoClips.push([file, name]);
+    }
+  }
+  const names = ['子会话', '对话分支'];
+  const brief = '按顺序硬剪 media/child-sessions.mp4 的 3.5 到 6 秒、media/chat-branch-canvas.mp4 的 8 到 10 秒。只静音第二段。每段各放一条可继续编辑的字幕，全程分别写「子会话」「对话分支」。保留原画幅 1280×800、30 帧，不加别的字、动效、音乐或转场。';
+  await scenario('hardcut', '按两段录屏的入点和出点硬剪，保留可编辑字幕', async legs => {
+    const pr = projectWith('hardcut', emptyTemplate({ title: '录屏', zh: true }), demoClips);
+    const ev = await ask(await session('hardcut', pr.dir), `直接在当前视频工作室工程剪。${brief}帮我检查一遍，工程留在这里，不用导出。`, pr.dir);
+    if (ev.error) throw fail(ev.error, ev);
+    const { facts, p } = evidence('hardcut', pr, ev, { render: true });
+    const correct = p.scenes.length === 2 && p.captions.length === 2 && p.meta.width === 1280 && p.meta.height === 800 &&
+      p.meta.fps === 30 && !p.meta.audio?.length && p.stageJs < 0 && p.stageHtml < 0 && p.scenes.every((s, i) => {
+        const [v] = videos(s.html), c = p.captions[i];
+        return v?.src === `media/${demoClips[i][1]}` && near(s.in + v.clipIn, i ? 8 : 3.5) && near(s.dur, i ? 2 : 2.5) &&
+          v.muted === !!i && !v.loop && !s.transition && !s.js && scan(s.html).tags.length === 1 &&
+          c.text === names[i] && near(c.start, s.t0) && near(c.end, s.t1);
+      });
+    legs.push(`工程和字幕逐段比对 ${correct}，渲染 ${facts.render?.seconds} 秒`);
+    if (!correct || !near(facts.render?.seconds, 4.5) || !/^ok/.test(facts.check)) throw fail('unexpected cut, cue, check or render', ev);
+    const mp4 = join(artifacts, 'hardcut-evidence/preview.mp4');
+    const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', mp4, '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', '-']);
+    const peak = (start, end) => {
+      let v = 0;
+      for (let i = start * 16000; i < Math.min(pcm.length, end * 16000); i += 2) v = Math.max(v, Math.abs(pcm.readInt16LE(i)));
+      return v;
+    };
+    const a = peak(.5, 2), b = peak(3, 4);
+    legs.push(`两段原录屏都加了测试音，导出的两段音频峰值分别为 ${a} 和 ${b}（16 位）`);
+    if (a < 1000 || b > 50) throw fail('unexpected sound level', ev);
+    // The white workspace can be mostly flat. Compare actual frames above the captions to the sources.
+    const frame = (file, n) => execFileSync('ffmpeg', ['-v', 'error', '-ss', String(n / 30), '-i', file, '-frames:v', '1',
+      '-vf', 'scale=192:120,crop=192:90:0:0', '-pix_fmt', 'gray', '-f', 'rawvideo', '-']);
+    const errors = [0, 74, 75, 134].map(n => {
+      const first = n < 75;
+      const src = frame(demoClips[first ? 0 : 1][0], first ? 105 + n : 240 + n - 75), dst = frame(mp4, n);
+      if (src.length !== 192 * 90 || dst.length !== src.length) throw fail(`missing frame ${n}`, ev);
+      return dst.reduce((sum, value, k) => sum + Math.abs(value - src[k]), 0) / src.length;
+    });
+    legs.push(`首帧、切点前后两帧、末帧与源画面的平均灰度差（0–255）为 ${errors.map(e => e.toFixed(2)).join(' / ')}`);
+    if (errors.some(e => e > 7)) throw fail('rendered cut does not match source pictures', ev);
+    return ev;
+  });
+
+  await scenario('jianying', '通过已连接的剪映 MCP 建草稿，读回真实素材、切点、静音和字幕', async legs => {
+    const empty = emptyTemplate({ title: '录屏', zh: true });
+    const pr = projectWith('jianying', empty, demoClips);
+    const ev = await ask(await session('jianying', pr.dir),
+      `用已经连好的本地剪映 MCP 新建一个能继续改的草稿，素材根目录就是当前工程目录。${brief}只生成草稿，不要安装、导出或改动当前 Forsion 工程。`, pr.dir);
+    const at = join(artifacts, 'jianying-evidence');
+    mkdirSync(at);
+    const calls = ev.tools.map(t => t.name);
+    writeFileSync(join(at, '过程.md'), ['# Jianying MCP', ...calls, ev.content || ev.error].join('\n\n'));
+    if (ev.error) throw fail(ev.error, ev);
+    const receipts = name => ev.tools.filter(t => t.name === 'mcp__jianying__' + name).flatMap(t => {
+      const result = ev.results.find(r => r.name === t.name && r.id === t.id);
+      if (!result || result.isError) return [];
+      const raw = result.result.match(/<mcp_data_\w+ server="jianying">\n([\s\S]*?)\n<\/mcp_data_\w+>/)?.[1] ?? result.result;
+      const data = JSON.parse(raw);
+      return data.ok ? [{ ...data.result, args: JSON.parse(t.args), start: t.order, done: result.order }] : [];
+    });
+    const created = receipts('create_draft').find(r => r.status === 'draft_generated' && r.output_unchanged);
+    const verified = created && receipts('validate_draft_plan').find(r => r.done < created.start && r.valid &&
+      r.asset_count === 2 && r.duration_us === 4500000 && r.fingerprint && r.fingerprint === created.fingerprint &&
+      r.args.plan_path === created.args.plan_path);
+    if (!verified || calls.some(name => name.endsWith('__install_draft')) || readFileSync(pr.file, 'utf8') !== empty)
+      throw fail('expected the validated plan to become the draft, without install or native edit', ev);
+    legs.push('校验与建稿回执的计划路径、素材和内容指纹一致');
+    const dir = join(draftWork, 'drafts'), dirs = readdirSync(dir);
+    if (dirs.length !== 1) throw fail(`expected one draft, got ${dirs.length}`, ev);
+    if (realpathSync(created.draft_path) !== realpathSync(join(dir, dirs[0]))) throw fail('wrong output directory', ev);
+    const d = JSON.parse(readFileSync(join(dir, dirs[0], 'draft_content.json'), 'utf8'));
+    const track = type => d.tracks.filter(t => t.type === type).flatMap(t => t.segments);
+    const clips = track('video'), text = track('text');
+    const actual = clips.map((v, i) => ({
+      src: basename(d.materials.videos.find(m => m.id === v.material_id).path),
+      sameFile: i < demoClips.length && realpathSync(d.materials.videos.find(m => m.id === v.material_id).path) === realpathSync(join(pr.dir, 'media', demoClips[i][1])),
+      source: v.source_timerange, target: v.target_timerange, volume: v.volume,
+      caption: JSON.parse(d.materials.texts.find(m => m.id === text[i]?.material_id)?.content || '{}').text, cue: text[i]?.target_timerange,
+    }));
+    writeFileSync(join(at, 'readback.json'), JSON.stringify(actual, null, 2));
+    const correct = clips.length === 2 && text.length === 2 && track('audio').length === 0 && d.duration === 4500000 && d.fps === 30 &&
+      d.canvas_config.width === 1280 && d.canvas_config.height === 800 && actual.every((c, i) => {
+        const range = t => t.start === (i ? 2500000 : 0) && t.duration === (i ? 2000000 : 2500000);
+        return c.sameFile && c.src === demoClips[i][1] && c.source.start === (i ? 8000000 : 3500000) && c.source.duration === c.target.duration &&
+          range(c.target) && range(c.cue) && c.caption === names[i] && c.volume === (i ? 0 : 1);
+      });
+    legs.push(`${clips.length} 段、${text.length} 条字幕、${d.duration} 微秒，逐项比对 ${correct}。未安装或打开草稿。`);
+    if (!correct) throw fail('saved draft differs from the requested timeline', ev);
+    return ev;
+  });
 
   await scenario('montage', '七段实拍剪成 20 秒城市短片:挑镜头、卡拍子、片名与结尾字幕、环境声压低', async legs => {
     const pr = projectWith('city', emptyTemplate({ title: '城市速写', zh: true }), FOOTAGE.map(f => [join(footage, `${f.name}.webm`), `${f.name}.webm`]));
