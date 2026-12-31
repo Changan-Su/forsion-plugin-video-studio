@@ -2,7 +2,7 @@
 
 AI 辅助的网页动画视频编辑器。Forsion 2.12 的宣传片就是用这套工具做的，现在它是一个插件。
 
-当前版本 **0.15.1**（更新记录见 [CHANGELOG.md](./CHANGELOG.md)），需要 Forsion 2.12.2 或更新的版本。最初从 [Forsion 的功能分支](https://github.com/Changan-Su/Forsion/tree/claude/sweet-babbage-k6qe0z/plugins/forsion-video-studio) 完整导入，源提交 `7d8573ed31783ec886f3e81604721ae8ca619a89`；初始导入提交为 `149f547`，后续在此仓库单独维护。源码、构建产物、Agent、技能、命令行、配乐工具，以及示例的图片与 MP3 均随仓库保存。
+当前版本 **0.16.0**（更新记录见 [CHANGELOG.md](./CHANGELOG.md)），需要 Forsion 2.12.2 或更新的版本。最初从 [Forsion 的功能分支](https://github.com/Changan-Su/Forsion/tree/claude/sweet-babbage-k6qe0z/plugins/forsion-video-studio) 完整导入，源提交 `7d8573ed31783ec886f3e81604721ae8ca619a89`；初始导入提交为 `149f547`，后续在此仓库单独维护。源码、构建产物、Agent、技能、命令行、配乐工具，以及示例的图片与 MP3 均随仓库保存。
 
 工作台按 Genesis 设计语言排布（规范见仓根 `DESIGN.md`「媒体创作工作台」一节）：顶部一条工具栏（片名、保存状态、撤销重做、AI 导演、导出），中间是按工程比例居中的舞台和走带，时间线在下方。场景只在时间线上出现一次，片段直接显示缩略图。在视频工作室 Space 里，界面全部用原生面板：没打开工程时左栏是导航、主区是启动台（照 Coding Studio），打开工程后左栏换成素材区，时间线在底部面板（只横跨素材区和编辑器），右栏从上到下是属性和「对话」两个标签，导出用右侧的 Extend View（没有 `ctx.tangu.mountChat` 的 Forsion 上，AI 导演也是 Extend View）；在文件标签页、浮窗和不支持底部面板的旧版 Forsion 里，时间线画在编辑器下方，属性等是盖在右侧的面板。窄窗口时属性栏变成浮层、按钮收成图标。
 
@@ -98,6 +98,25 @@ node tools/fvs.mjs sync my-video.fvs.md         # 拍点有没有落在配乐的
 node tools/fvs.mjs html my-video.fvs.md         # 单文件网页视频
 node tools/fvs.mjs captions my-video.fvs.md --out my-video.srt   # 字幕轨导出为 SRT
 ```
+
+## 让导演挑镜头
+
+在视频工作室里可以说「从这些录屏里选最能说明每个功能的一段，剪成 40 秒的更新速览」。导演会先看每份素材，列出建议保留的动作、结果和时间，再回看选中的片段。明确指定的素材区间仍按你的要求剪。
+
+在工程目录可以自己查看同样的选镜图。需要本地 ffmpeg、ffprobe、Playwright 和 Chromium，工具路径见[插件技能](./skills/forsion-video-studio/SKILL.md#tools)。
+
+```sh
+node ../.fvs-tools/fvs.mjs scout media/demo.mp4
+node ../.fvs-tools/fvs.mjs scout media/demo.mp4 --demo 7
+node ../.fvs-tools/fvs.mjs scout media/demo.mp4 --from 8 --to 17
+node ../.fvs-tools/fvs.mjs scout edit.fvs.md
+node ../.fvs-tools/fvs.mjs check edit.fvs.md --runtime
+```
+
+- 素材图按时间排列，末尾标有 DETAIL 的图放大局部变化。每次在系统临时目录下新建文件夹。默认每 0.25 秒取样，超过 180 秒时放宽间隔，每段最多分析 720 帧。变化大小只帮助定位，短暂操作可能漏掉。看不清时缩小时间范围，或用 `frames` 指定更密的间隔。
+- `--demo 7` 从录屏末尾回看，寻找变化后能停留一秒左右的画面，优先跳过回到初始界面的片尾，并向前取约七秒。候选图左上角的 RESULT? 是待核实的结果，右上角是起点，下面四张按时间排。导演会对照全片判断这段有没有展示实际操作和结果。找不到合适的停留画面时只给素材图。进度条停住、片尾卡片都可能误导判断。
+- 工程图每行展示一个非循环视频片段的四个时刻，标注素材时间，包含场景裁切。看字幕遮挡、转场、构图和动效用 `sheet` 或导出视频。相同素材路径跨场景重复使用至少半秒时，`check` 会给出提示，允许有意回放。
+- `npm run verify:edit -- --only recap` 用 GPT-6 Luna 剪 Forsion 2.13.5 的六段功能录屏，记录选段、重复区间、查看的选镜图数量和实际导出。需要已构建的 Tangu 引擎和模型登录。将 `FVS_DEMOS` 指向同时存放 `chat-branch-canvas.mp4`、`child-sessions.mp4`、`forsion-clip.mp4`、`guide-space.mp4`、`home-glyph-wallpaper.mp4` 和 `penzor-cloud.mp4` 的目录。片段有无说明动作和结果仍需看成片。
 
 ## 硬剪、口播与剪映草稿
 

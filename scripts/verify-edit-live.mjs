@@ -58,6 +58,8 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseProject } from '../src/lib/project.js';
+import { repeatedRanges, sourceWindows } from '../src/cli/scout.js';
+import { scoutEvidence } from './lib/scout-evidence.mjs';
 import { videos, scan } from '../src/lib/html.js';
 import { combos } from '../src/lib/combos.js';
 import { emptyTemplate } from '../src/lib/templates.js';
@@ -388,7 +390,8 @@ try {
     if (clips.filter(v => v.clipIn > 0 || p.scenes.find(s => s.html.includes(v.src))?.in > 0).length < 3) throw fail('fewer than three shots are taken from inside their clip', ev);
     // picking: every clip looked at in several frames, or in-points that differ (ponytail: a glob credits every clip
     // and a failed call still counts; match the glob and the result if this ever passes on a lazy run)
-    const looks = frameLooks(ev), looked = [...used].filter(src => looks.some(t => commandOf(t).includes(basename(src)) || commandOf(t).includes('*')));
+    const looks = frameLooks(ev), scout = scoutEvidence(ev);
+    const looked = [...used].filter(src => scout.sources.has(src) || looks.some(t => commandOf(t).includes(basename(src)) || commandOf(t).includes('*')));
     const ins = shots(p).flatMap(s => videos(s.html).map(v => +((v.clipIn || 0) + (s.in || 0)).toFixed(2)));
     legs.push(`挑镜头:多帧看过 ${looked.length}/${used.size} 段(按间隔抽帧 ${looks.length} 次、view_image ${views(ev)} 次);入点 ${new Set(ins).size} 种(${ins.join(' / ')} s)`);
     if (new Set(ins).size <= 1 && looked.length < used.size) throw fail(`every shot starts ${ins[0]} s into its clip and only ${looked.length} of ${used.size} clips were looked at in several frames`, ev);
@@ -412,11 +415,22 @@ try {
     const ev = await ask(await session('recap', pr.dir), 'media 里是 Forsion 2.13.5 几个新功能的演示录屏。剪一支 40 秒左右的更新速览：开头片名「Forsion 2.13.5」，每个功能一段，配一句说明这个功能的字幕（中文），结尾落在一句口号上。录屏都比较长，只截最能说明功能的部分。先不用配乐。', pr.dir);
     if (ev.error) throw fail(`the run failed: ${ev.error}`, ev);
     const { facts, p } = evidence('recap', pr, ev, { render: true });
-    const used = new Set(shots(p).flatMap(s => videos(s.html).map(v => v.src.replace(/^media\//, '').replace(/\.mp4$/, ''))));
+    const windows = sourceWindows(p), repeated = repeatedRanges(windows);
+    const scout = scoutEvidence(ev);
+    const unseen = RECAP.filter(n => !scout.sources.has('media/' + n + '.mp4'));
+    const missed = RECAP.filter(n => !scout.demos.has('media/' + n + '.mp4'));
+    const unchecked = windows.filter(w => !scout.has(w)).map(w => w.id);
+    writeFileSync(join(artifacts, 'recap-evidence/selection.json'), JSON.stringify({ windows, repeated, scoutSheetsViewed: scout.count, unseen, missed, unchecked }, null, 2));
+    legs.push(`已查看选镜图 ${scout.count} 张，含 ${RECAP.length - missed.length} 份素材的候选大图，源区间重复至少半秒的提示 ${repeated.length} 条，详见 selection.json`);
+    const used = new Set(windows.map(w => w.src.replace(/^media\//, '').replace(/\.mp4$/, '')));
     legs.push(`${p.scenes.length} 个场景、${p.length.toFixed(2)} s,用了 ${used.size}/6 段录屏;自己跑 review:${ranReview(ev) ? '是' : '否'};review:${facts.review}`);
     if (!(p.length >= 25 && p.length <= 60)) throw fail(`length ${p.length.toFixed(2)} s is not about 40 s`, ev);
     const unused = RECAP.filter(n => !used.has(n));
     if (unused.length) throw fail(`recordings not in the recap: ${unused.join(', ')}`, ev);
+    if (shots(p).some(s => videos(s.html).some(v => v.src && v.loop))) throw fail('cannot verify looping footage in a feature recap', ev);
+    if (unseen.length || unchecked.length || !windows.length) throw fail(`missing scout views for sources [${unseen.join(', ')}] or selected scenes [${unchecked.join(', ')}]`, ev);
+    if (missed.length) throw fail(`missing demo views: ${missed.join(', ')}`, ev);
+    if (repeated.length) throw fail(`repeated source footage: ${repeated.map(r => r.first + '/' + r.second).join(', ')}`, ev);
     const total = RECAP.reduce((a, n) => a + +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(DEMOS, `${n}.mp4`)], { encoding: 'utf8' }), 0);
     if (!(p.length < total * 0.8)) throw fail(`the recordings were hardly cut (${p.length.toFixed(1)} s of ${total.toFixed(1)} s)`, ev);
     // one caption per feature: on-screen text in the shot, or a caption cue while it is on screen

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+
+- 让导演挑镜头时，它会查看整段素材和局部细节。剪功能录屏时，导演会从候选结果往前找操作，选完后回看实际片段。工程检查会提示跨场景重复播放的素材区间。[选镜命令和限制](./README.md#让导演挑镜头)
+- The Director compares source frames and enlarged details. For demos it traces a possible result back to the action and checks the selected footage. Project checks flag repeated source ranges across scenes. See [shot selection](./skills/forsion-video-studio/SKILL.md#choose-shots-from-the-pictures).
+
 ## 0.15.1
 
 - 在对话里指定硬剪的起止时间、原声和字幕。导演可以先列出口播停顿供复听，再生成可继续编辑的工程。`check --runtime` 会提示素材提前结束导致的定格。

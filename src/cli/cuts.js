@@ -19,7 +19,7 @@ const us = t => Math.round(t * 1e6);
 const fullFrame = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
 
 // Only probe local media under the document's directory. A plan can come from another person.
-const inputTypes = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,ogg,wav,aac,mp3,flac'];
+export const inputTypes = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,ogg,wav,aac,mp3,flac'];
 export function mediaProbe(dir) {
   const root = realpathSync(dir), cache = new Map();
   return src => {
@@ -46,7 +46,7 @@ export function mediaProbe(dir) {
       if (m) return +m[1] * 3600 + +m[2] * 60 + +m[3] - Number(stream.start_time || 0);
       return streams.length === 1 ? Number(format.duration) : NaN;
     };
-    const facts = { path, width, height, video: duration(video), audio: duration(audio[0]), tracks: audio.length,
+    const facts = { path, width, height, video: duration(video), videoStart: Number(video?.start_time || 0), audio: duration(audio[0]), tracks: audio.length,
       offset: Number(audio[0]?.start_time || 0) - Number(video?.start_time || 0) };
     cache.set(src, facts);
     return facts;

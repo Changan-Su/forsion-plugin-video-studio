@@ -13,8 +13,10 @@ missing and offer a checked timeline. Do not silently switch to another editor o
 ## Select the material
 
 Read `fvs info` for an existing native project. Follow explicit ranges exactly to the nearest output frame.
-Otherwise inspect the files with `fvs frames`, narrow down candidate windows with `--from`, `--to` and
-`--every 0.25`. For speech, use time-coded transcripts or listen around the cuts if those tools are available.
+Otherwise follow **Choose shots from the pictures** in SKILL.md. View `fvs scout` sheets for all inputs
+before selecting ranges. For screen demos use `scout <files…> --demo N` (seconds per feature).
+Show what the action accomplished, even if you need
+to skip a wait to reach it. For speech, use time-coded transcripts or listen around the cuts if those tools are available.
 Keep complete words and breaths. Keep the original order unless the brief suggests a different story.
 For a recording include both the action and its result. Do not add a title, zoom, fade or beat grid by default.
 

@@ -13,12 +13,13 @@ import { onsetEnvelope, syncReport, ONSET_SR } from '../lib/onsets.js';
 import { TEMPLATES } from '../lib/templates.js';
 import RUNTIME from '../generated/runtime-src.js';
 import { cuts, mediaProbe, outputCut, pauses } from './cuts.js';
+import { scout, sourceWindows, repeatedRanges } from './scout.js';
 import { renderVideo, renderJob } from './render.js';
 import { trackPoint, coverPoint } from '../lib/track.js';
 import { combosLine } from '../lib/combos.js';
 import { HYPERFRAMES_VERSION, reviewTimes, groupFindings, formatReview, footageTimes, footageOnScreen, footageFindings, scrimsOnScreen, scrimFindings, wordedScenes } from '../lib/review.js';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const HELP = `fvs ${VERSION} — Forsion Video Studio
 
   fvs new <file.fvs.md> [--template eva|blank] [--title T]   start a project
@@ -35,6 +36,8 @@ const HELP = `fvs ${VERSION} — Forsion Video Studio
   fvs html <file> [--out f.html] [--inline]   standalone web video (player page)
   fvs still <file> --at <t|scene[:hit]> [--out f.png] [--scale 0.5]   one frame as PNG
   fvs sheet <file> [--scenes | --every <sec>] [--out sheet.png]       contact sheet of frames
+  fvs scout <media…> [--from s --to s] [--demo seconds]   index changes, optionally suggest a demo shot of this length
+  fvs scout <file.fvs.md>                  review the selected source windows in scene order
   fvs frames <media…> [--every 2] [--from s] [--to s] [--grid] [--out dir]   a contact sheet per footage file, each
                                        frame labelled with its time in the file (pick in-points from it); --grid
                                        draws lines every 10 % of the frame (read a position off for track)
@@ -146,8 +149,8 @@ function ffmpegBin() {
  * Frames side by side, each labelled. `grid`: lines every 10 % of the frame, numbered along the top and left edge (to
  * read a position off); `marks[i]` = [x %, y %]: a ring there (where `track` found the thing).
  */
-async function contactSheet(browser, shots, labels, out, { grid = false, marks = null, width = 320 } = {}) {
-  const cols = Math.min(6, Math.ceil(Math.sqrt(shots.length * 1.4)));
+async function contactSheet(browser, shots, labels, out, { grid = false, marks = null, width = 320, columns } = {}) {
+  const cols = columns || Math.min(6, Math.ceil(Math.sqrt(shots.length * 1.4)));
   const lines = 'background-image:linear-gradient(to right,rgba(255,224,0,.6) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,224,0,.6) 1px,transparent 1px);background-size:10% 10%';
   const nums = [10, 20, 30, 40, 50, 60, 70, 80, 90];
   const over = i => (grid ? `<div style="position:absolute;inset:0;${lines}"></div>${nums.map(n => `<b style="position:absolute;left:${n}%;top:1px;transform:translateX(-50%);font:600 10px sans-serif;color:#ffe000;text-shadow:0 0 2px #000">${n}</b><b style="position:absolute;top:${n}%;left:2px;transform:translateY(-50%);font:600 10px sans-serif;color:#ffe000;text-shadow:0 0 2px #000">${n}</b>`).join('')}` : '')
@@ -275,6 +278,9 @@ const commands = {
     const ctx = load(pos[0]);
     report(ctx.p, { fail: false });
     let n = ctx.p.errors.filter(e => e.level === 'error').length;
+    for (const r of repeatedRanges(sourceWindows(ctx.p))) {
+      console.error(`warn  [${r.first}, ${r.second}] Repeated source range in ${r.src} at ${r.start.toFixed(3)}–${r.end.toFixed(3)} s. Keep only if intentional.`);
+    }
     for (const e of missingMedia(ctx)) { console.error(`error line ${e.line}${e.scene ? ` [${e.scene}]` : ''}: ${e.message}`); n++; }
     if (flags.runtime) {
       const browser = await chromium();
@@ -431,6 +437,16 @@ const commands = {
     await contactSheet(browser, shots, labels, out);
     await browser.close();
     log(out);
+  },
+
+  async scout() {
+    const project = pos.length === 1 && /\.fvs\.md$/i.test(pos[0]) ? load(pos[0]) : null;
+    if (project) report(project.p);
+    const ff = ffmpegBin(), browser = await chromium();
+    try {
+      await scout(pos, flags, project, { ff, log, sheet: (images, labels, out, large) =>
+        contactSheet(browser, images, labels, out, large ? { width: 672, columns: 2 } : { width: 384, columns: Math.min(4, images.length) }) });
+    } finally { await browser.close(); }
   },
 
   async frames() {
