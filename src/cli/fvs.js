@@ -12,15 +12,21 @@ import { scan, videos } from '../lib/html.js';
 import { onsetEnvelope, syncReport, ONSET_SR } from '../lib/onsets.js';
 import { TEMPLATES } from '../lib/templates.js';
 import RUNTIME from '../generated/runtime-src.js';
+import { cuts, mediaProbe, outputCut, pauses } from './cuts.js';
+import { scout, sourceWindows, repeatedRanges } from './scout.js';
 import { renderVideo, renderJob } from './render.js';
 import { trackPoint, coverPoint } from '../lib/track.js';
 import { combosLine } from '../lib/combos.js';
 import { HYPERFRAMES_VERSION, reviewTimes, groupFindings, formatReview, footageTimes, footageOnScreen, footageFindings, scrimsOnScreen, scrimFindings, wordedScenes } from '../lib/review.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.9.0';
 const HELP = `fvs ${VERSION} — Forsion Video Studio
 
   fvs new <file.fvs.md> [--template eva|blank] [--title T]   start a project
+  fvs cuts <list.json|project.fvs.md> [--format timeline|fvs|jianying] [--out file]
+                                       check local clips with ffprobe, print a timeline or make a new cut
+  fvs pauses <media> [--db -35] [--min 0.8] [--pad 0.2] [--fps 30] [--out list.json]
+                                       suggest speech cuts from long quiet intervals (ffmpeg + ffprobe)
   fvs info <file>                      scenes, times, hits (read this before editing)
   fvs check <file> [--runtime]         parse errors; --runtime also runs every scene script in a browser
   fvs review <file> [--at t,t…] [--all] [--json]   what the frames look like: text hidden, overlapping, off frame,
@@ -30,6 +36,8 @@ const HELP = `fvs ${VERSION} — Forsion Video Studio
   fvs html <file> [--out f.html] [--inline]   standalone web video (player page)
   fvs still <file> --at <t|scene[:hit]> [--out f.png] [--scale 0.5]   one frame as PNG
   fvs sheet <file> [--scenes | --every <sec>] [--out sheet.png]       contact sheet of frames
+  fvs scout <media…> [--from s --to s] [--demo seconds]   index changes, optionally suggest a demo shot of this length
+  fvs scout <file.fvs.md>                  review the selected source windows in scene order
   fvs frames <media…> [--every 2] [--from s] [--to s] [--grid] [--out dir]   a contact sheet per footage file, each
                                        frame labelled with its time in the file (pick in-points from it); --grid
                                        draws lines every 10 % of the frame (read a position off for track)
@@ -141,8 +149,8 @@ function ffmpegBin() {
  * Frames side by side, each labelled. `grid`: lines every 10 % of the frame, numbered along the top and left edge (to
  * read a position off); `marks[i]` = [x %, y %]: a ring there (where `track` found the thing).
  */
-async function contactSheet(browser, shots, labels, out, { grid = false, marks = null, width = 320 } = {}) {
-  const cols = Math.min(6, Math.ceil(Math.sqrt(shots.length * 1.4)));
+async function contactSheet(browser, shots, labels, out, { grid = false, marks = null, width = 320, columns } = {}) {
+  const cols = columns || Math.min(6, Math.ceil(Math.sqrt(shots.length * 1.4)));
   const lines = 'background-image:linear-gradient(to right,rgba(255,224,0,.6) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,224,0,.6) 1px,transparent 1px);background-size:10% 10%';
   const nums = [10, 20, 30, 40, 50, 60, 70, 80, 90];
   const over = i => (grid ? `<div style="position:absolute;inset:0;${lines}"></div>${nums.map(n => `<b style="position:absolute;left:${n}%;top:1px;transform:translateX(-50%);font:600 10px sans-serif;color:#ffe000;text-shadow:0 0 2px #000">${n}</b><b style="position:absolute;top:${n}%;left:2px;transform:translateY(-50%);font:600 10px sans-serif;color:#ffe000;text-shadow:0 0 2px #000">${n}</b>`).join('')}` : '')
@@ -233,6 +241,16 @@ const commands = {
     log(path);
   },
 
+  async cuts() {
+    if (pos.length !== 1) die('fvs cuts <list.json|project.fvs.md>');
+    outputCut(cuts(pos[0], flags.format), dirname(pos[0]), flags.out, flags.format === 'fvs');
+  },
+
+  async pauses() {
+    if (pos.length !== 1) die('fvs pauses <media>');
+    outputCut(pauses(pos[0], flags, ffmpegBin()), '.', flags.out);
+  },
+
   async info() {
     const { p } = load(pos[0]);
     report(p, { fail: false });
@@ -260,16 +278,45 @@ const commands = {
     const ctx = load(pos[0]);
     report(ctx.p, { fail: false });
     let n = ctx.p.errors.filter(e => e.level === 'error').length;
+    for (const r of repeatedRanges(sourceWindows(ctx.p))) {
+      console.error(`warn  [${r.first}, ${r.second}] Repeated source range in ${r.src} at ${r.start.toFixed(3)}–${r.end.toFixed(3)} s. Keep only if intentional.`);
+    }
     for (const e of missingMedia(ctx)) { console.error(`error line ${e.line}${e.scene ? ` [${e.scene}]` : ''}: ${e.message}`); n++; }
     if (flags.runtime) {
       const browser = await chromium();
-      const { pg, st, logs } = await openStage(ctx, browser);
-      // let every scene with footage show a frame: clips that cannot be played are reported
-      const withVideo = ctx.p.scenes.filter(s => videos(s.html).length);
-      for (const s of withVideo) await pg.evaluate(x => __stage.seek(x), s.t0);
-      if (withVideo.length) st.errors = await pg.evaluate(() => __stage.errors);
-      n += runtimeErrors(st, logs);
-      await browser.close();
+      let stage;
+      try {
+        stage = await openStage(ctx, browser);
+        const { pg, st, logs } = stage;
+        const probe = mediaProbe(ctx.dir);
+        for (const s of ctx.p.scenes) {
+          const clips = videos(s.html);
+          if (!clips.length) continue;
+          const durations = await pg.evaluate(async ({ id, at }) => {
+            await __stage.seek(at);
+            const scene = [...document.querySelectorAll('.fvs-scene')].find(el => el.dataset.scene === id);
+            return scene ? [...scene.querySelectorAll('video')].map(v => v.duration) : [];
+          }, { id: s.id, at: s.t0 });
+          clips.forEach((v, i) => {
+            if (v.loop) return;
+            const end = v.clipIn + s.in + s.dur;
+            let duration = durations[i];
+            // HTMLMediaElement.duration can include audio after the last picture.
+            try {
+              const stream = probe(v.src).video;
+              if (Number.isFinite(stream)) duration = stream;
+            } catch { /* The regular runtime check also works without ffprobe. */ }
+            if (Number.isFinite(duration) && end - duration >= 1 / ctx.p.meta.fps - 1e-6) {
+              console.error(`warn  [${s.id}] ${v.src}: cut ends at ${end.toFixed(3)} s in a ${duration.toFixed(3)} s file. Last frame held for ${Math.min(s.dur, end - duration).toFixed(3)} s. Shorten the scene or move its in-point unless intentional.`);
+            }
+          });
+        }
+        st.errors = await pg.evaluate(() => __stage.errors);
+        n += runtimeErrors(st, logs);
+      } finally {
+        await browser.close();
+        if (stage) rmSync(stage.tmp, { recursive: true, force: true });
+      }
     }
     if (n) die(`${n} error(s)`);
     log(`ok · ${ctx.p.scenes.length} scenes · ${ctx.p.length.toFixed(2)} s${flags.runtime ? ' · scripts ran clean' : ''}`);
@@ -390,6 +437,16 @@ const commands = {
     await contactSheet(browser, shots, labels, out);
     await browser.close();
     log(out);
+  },
+
+  async scout() {
+    const project = pos.length === 1 && /\.fvs\.md$/i.test(pos[0]) ? load(pos[0]) : null;
+    if (project) report(project.p);
+    const ff = ffmpegBin(), browser = await chromium();
+    try {
+      await scout(pos, flags, project, { ff, log, sheet: (images, labels, out, large) =>
+        contactSheet(browser, images, labels, out, large ? { width: 672, columns: 2 } : { width: 384, columns: Math.min(4, images.length) }) });
+    } finally { await browser.close(); }
   },
 
   async frames() {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0
+
+- 让导演挑镜头时，它会查看整段素材和局部细节。剪功能录屏时，导演会从候选结果往前找操作，选完后回看实际片段。工程检查会提示跨场景重复播放的素材区间。[选镜命令和限制](./README.md#让导演挑镜头)
+- The Director compares source frames and enlarged details. For demos it traces a possible result back to the action and checks the selected footage. Project checks flag repeated source ranges across scenes. See [shot selection](./skills/forsion-video-studio/SKILL.md#choose-shots-from-the-pictures).
+
+## 0.15.1
+
+- 在对话里指定硬剪的起止时间、原声和字幕。导演可以先列出口播停顿供复听，再生成可继续编辑的工程。`check --runtime` 会提示素材提前结束导致的定格。
+- 已连接剪映 MCP 时，可按同一份剪辑清单生成兼容的草稿计划。独立音轨和复杂场景无法直接转到该格式时，会说明限制。支持范围和命令见 [README](./README.md#硬剪口播与剪映草稿)。
+- Ask the Director for precise hard cuts, source audio and editable captions. Review proposed pauses before creating a speech edit. `check --runtime` flags shots that hold the last frame past the end of a clip.
+- Use the same cuts to prepare a plan for a compatible Jianying MCP. Separate audio tracks and complex scenes cannot be transferred in that format. See the [workflow](./skills/forsion-video-studio/references/hard-cuts.md).
+
 ## 0.14.2 — 2026-12-26
 
 - 别的插件可以把片子直接交过来剪：在那边按「去剪辑」，这里新建一个工程，片子按顺序放进工程文件夹的 `media/` 和时间线，然后打开。每次都是新工程，重名往后编号，不碰已有的。片子是拷贝，原来的留在原处；有一段没拷过去就不建工程。需要带 `ctx.handoff` 的 Forsion（2.15.16 起），旧版本照旧，只是没有这一项。工程文件格式不变。

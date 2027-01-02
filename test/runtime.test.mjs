@@ -499,6 +499,45 @@ test('video in the sandboxed preview: plays on small steps, holds on transport s
 
 /* ───────── the CLI ───────── */
 
+const hasProbe = spawnSync(process.env.FFPROBE || 'ffprobe', ['-version'], { stdio: 'ignore' }).status === 0;
+
+test('hard cuts: the caption switches on frame 2 at 30 fps, even though SRT uses milliseconds', { skip: !browser || !hasFfmpeg || !hasProbe }, async () => {
+  media();
+  const list = join(dir, 'cuts.json'), cli = join(root, 'tools/fvs.mjs');
+  writeFileSync(list, JSON.stringify({ fps: 30, clips: [
+    { src: 'clip.mp4', to: 2 / 30, caption: 'before' },
+    { src: 'clip.mp4', from: 1, to: 1.5, caption: 'after' },
+  ] }));
+  const fvs = spawnSync(process.execPath, [cli, 'cuts', list, '--format', 'fvs'], { encoding: 'utf8' });
+  assert.equal(fvs.status, 0, fvs.stderr);
+  const { page } = await capture(fvs.stdout, 'hardcut');
+  try {
+    const shown = await page.evaluate(async () => {
+      const texts = [];
+      for (const f of [1, 2, 3]) {
+        await __stage.seek(f / 30);
+        texts.push(document.querySelector('.fvs-captions').textContent);
+      }
+      return texts;
+    });
+    assert.deepEqual(shown, ['before', 'after', 'after']);
+  } finally { await page.close(); }
+});
+
+test('check distinguishes a short picture from a long audio track, including a one-frame hold', { skip: !browser || !hasFfmpeg || !hasProbe }, () => {
+  media();
+  ff('-i', 'silent.mp4', '-i', 'tone.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-t', '4', 'long-audio.mp4');
+  const doc = join(dir, 'hold.fvs.md');
+  const scene = (id, length, loop = '') => P.sceneSection({ id, meta: { length }, html: `<video src="long-audio.mp4" ${loop}></video>` });
+  writeFileSync(doc, '\`\`\`fvs\n{"fvs":1,"width":160,"height":120,"fps":30}\n\`\`\`\n\n' +
+    scene('short', 3) + scene('frame', 2 + 1 / 30) + scene('repeat', 3, 'loop') + scene('exact', 2));
+  const check = spawnSync(process.execPath, [join(root, 'tools/fvs.mjs'), 'check', doc, '--runtime'], { encoding: 'utf8' });
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stderr, /\[short\].*Last frame held for 1\.000 s/);
+  assert.match(check.stderr, /\[frame\].*Last frame held for 0\.033 s/);
+  assert.doesNotMatch(check.stderr, /\[(repeat|exact)\]/);
+});
+
 test('CLI: info, check and render mix the score, a trimmed track and video sound', { skip: !browser || !hasFfmpeg }, async () => {
   media();
   const cli = process.env.FVS_CLI || join(root, 'tools/fvs.mjs');
@@ -549,6 +588,7 @@ test('CLI: info, check and render mix the score, a trimmed track and video sound
   assert.match(info.stdout, /audio track: noise\.wav \(muted\)/);
   const check = run('check', doc, '--runtime');
   assert.equal(check.status, 0, check.stderr + check.stdout);
+  assert.match(check.stderr, /\[two\] clip\.mp4: cut ends at 2\.600 s.*Last frame held for 0\.600 s/);
   const out = join(dir, 'mix.mp4');
   const render = run('render', doc, '--out', out, '--workers', '1');
   assert.equal(render.status, 0, render.stderr + render.stdout);
